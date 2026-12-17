@@ -10,3 +10,4 @@ backups/
 .vite/
 .DS_Store
 acceptance/output/
+docs/temp/
