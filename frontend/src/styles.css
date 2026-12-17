@@ -1,0 +1,101 @@
+/* Ported from legacy/Kashi-Yatra_v2.html. Keep the two in step visually. */
+:root{color-scheme:light;--bg:#faf6eb;--surface:#fffdf7;--ink:#30253b;--muted:#665a60;--edge:#d9cdbd;--warm:#f5e9d3;--accent:#9a401e;--link:#82371c;--pressed:#392545;--day:#a7411d;--done:#547266;--check:#397062;--error:#ab3023;--hero:#301e40;--onpressed:#fff}
+html[data-theme=dark]{color-scheme:dark;--bg:#090909;--surface:#151515;--ink:#f3eee5;--muted:#b9b3aa;--edge:#38342e;--warm:#211b12;--accent:#ffc17b;--link:#ffc17b;--pressed:#553919;--day:#a7411d;--done:#a1c4ae;--check:#81bc9d;--error:#ffad9f;--hero:#110e12;--onpressed:#fff}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--bg)}
+body{margin:auto;max-width:630px;background:var(--bg);color:var(--ink);font:15px/1.42 system-ui,sans-serif}
+header{background:var(--hero);color:#fff6df;position:relative;overflow:hidden;padding:24px 20px 24px}
+header svg{position:absolute;bottom:0;right:0;width:49%;max-height:100%;pointer-events:none}
+h1,h2{font:normal 38px Georgia;margin:5px 0;letter-spacing:-1px}
+h2{font-size:26px;margin:18px 0 3px}
+h3{margin:18px 0 8px;font-size:16px}
+small{font:bold 11px system-ui;letter-spacing:1.5px;color:#ffbf79}
+a{color:var(--link);font-weight:600}
+header a{color:#ffdfad;position:relative;font-size:14px}
+#theme{position:absolute;right:12px;top:10px;padding:5px 11px;min-height:40px;color:#fff6df;background:#17131de8;border:1px solid #d9a46c;z-index:1;font-size:13px}
+#return-options,main,footer,.panel{padding:0 16px}
+#return-options,nav,.row,.it-label,.bar{display:flex;align-items:center;gap:8px}
+#return-options{justify-content:space-between;padding-block:10px;font-size:14px}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--edge);border-radius:10px;min-height:44px;padding:6px 12px;cursor:pointer;touch-action:manipulation}
+button[aria-pressed=true],.primary{background:var(--pressed);color:var(--onpressed);border-color:transparent}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#app-nav{display:flex;gap:6px;padding:9px 16px;background:var(--bg);border-bottom:1px solid var(--edge);position:sticky;top:0;z-index:4}
+/* Nav entries are links (real URLs) styled exactly like the legacy pressed buttons. */
+#app-nav .nav-button{flex:1;min-width:0;padding:6px 4px;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center;min-height:44px;border:1px solid var(--edge);border-radius:10px;color:var(--ink);text-decoration:none}
+#app-nav .nav-button[aria-current=page]{background:var(--pressed);color:var(--onpressed);border-color:transparent}
+/* Sticks right under the app nav; its height is measured at runtime (63px fallback). */
+#day-nav{position:sticky;top:var(--app-nav-h,63px);background:var(--bg);padding:5px 16px 10px;z-index:2;border-bottom:1px solid var(--edge)}
+#day-nav button{flex:1;padding:6px 0;font-weight:bold}
+#day-nav span{display:block;font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:1px}
+#day-nav button[aria-pressed=true]{background:var(--day)}
+p{margin:4px 0 12px;color:var(--muted);font-size:14px}
+.bar{font-size:12px;margin-bottom:6px}
+progress{flex:1;height:8px;accent-color:var(--accent);min-width:0}
+.row{border-bottom:1px solid var(--edge);padding:12px 0}
+.it-label{flex:1;cursor:pointer;min-height:44px;gap:11px}
+input[type=checkbox]{margin:0;width:22px;height:22px;flex:none;accent-color:var(--check)}
+time{display:block;font-weight:700;color:var(--accent);font-size:12px;letter-spacing:.5px}b{display:block;font-size:16px;overflow-wrap:anywhere}
+em{display:block;font-style:normal;color:var(--muted);font-size:13px;margin-top:3px}
+.row a{padding:12px 5px;font-size:13px;text-decoration:none;white-space:nowrap}
+input:checked+div b{text-decoration:line-through;color:var(--done)}
+aside{background:var(--warm);padding:12px;margin:15px 0;border-radius:10px;font-size:14px}
+footer{padding-bottom:22px}summary{cursor:pointer;font-weight:600;padding:12px 0}
+textarea,input:not([type=checkbox]),select{width:100%;min-width:0;font:16px system-ui;background:var(--surface);color:var(--ink);padding:10px;border:1px solid var(--edge);border-radius:8px;min-height:44px}
+textarea{resize:vertical}
+#save{padding:8px 16px 28px;font-size:12px;color:var(--muted);margin:0}
+#next{width:100%;margin-bottom:10px}
+.panel{padding-bottom:22px}
+.field{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;min-width:0;margin-bottom:12px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.expense-summary{margin:14px 0 18px;padding:15px 16px;background:var(--warm);border:1px solid var(--edge);border-radius:12px}
+.expense-summary p{margin:0;color:var(--muted);font-size:12px}
+#trip-total{font:bold 30px/1.45 system-ui;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#expense-count{font-size:13px;color:var(--muted)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions .primary{flex:1;font-weight:700}
+.expense-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:12px 0;border-bottom:1px solid var(--edge);align-items:center}
+.expense-row .amount{font-weight:bold;font-variant-numeric:tabular-nums;text-align:right;overflow-wrap:anywhere}
+.expense-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:6px}
+.expense-actions button{font-size:13px;min-height:40px;padding:5px 12px}
+.expense-actions button:last-child{color:var(--error)}
+#filter-total{font-size:13px;color:var(--muted);margin:0 0 7px}
+#expense-status,#backup-status,.status{min-height:1.3em;margin:10px 0;color:var(--done);font-size:13px;overflow-wrap:anywhere}
+.error{color:var(--error)!important}
+.backup-card{padding:14px 0;border-bottom:1px solid var(--edge)}
+.backup-card h3{margin:0 0 5px}
+.backup-card button{width:100%;margin:2px 0}
+#backup-file{margin:6px 0;font-size:14px}
+.breakdown{padding-top:6px}
+.breakdown div{display:flex;justify-content:space-between;gap:8px;padding:6px 0;color:var(--muted);font-size:13px;border-bottom:1px solid var(--edge)}
+@media(max-width:355px){h1{font-size:31px}button{padding-inline:8px}#theme{font-size:12px}#app-nav{padding-inline:10px}#return-options{padding-inline:10px}}
+
+/* ---- Additions (not in the legacy file) ---- */
+header .all-trips{display:inline-flex;align-items:center;min-height:40px;margin:-14px 0 4px;text-decoration:none}
+header .tagline{color:#e9dcc6;max-width:60%;position:relative}
+header .header-link{position:relative;color:#ffdfad;font-weight:600;font-size:14px;border:0;padding:0;text-decoration:underline;min-height:44px}
+#save a{font-weight:600}
+
+/* Editable spots */
+.row{flex-wrap:wrap}
+.row.skipped .it-label{opacity:.55}
+.skip-tag{font-weight:700;letter-spacing:.5px;text-transform:uppercase;font-size:11px}
+.spot-tools{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.spot-tools button,.day-tools button{font-size:13px;min-height:40px;padding:5px 12px}
+.spot-tools .danger{color:var(--error)}
+.day-tools{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin-top:12px}
+.inline-form{padding:12px;margin:10px 0;border:1px solid var(--edge);border-radius:10px;background:var(--surface)}
+.inline-form .field:last-of-type{margin-bottom:10px}
+
+/* Home */
+.trip-list{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:12px}
+.trip-card{display:flex;gap:14px;align-items:stretch;padding:10px;border:1px solid var(--edge);border-radius:12px;background:var(--surface);color:var(--ink);text-decoration:none;min-height:44px}
+.trip-thumb{position:relative;flex:none;width:96px;border-radius:8px;overflow:hidden;background:var(--hero)}
+.trip-thumb svg{position:absolute;bottom:0;right:0;width:100%}
+.trip-info{display:flex;flex-direction:column;gap:2px;min-width:0;padding:2px 0}
+.trip-info b{font:normal 22px Georgia}
+.trip-dates{font-size:13px;color:var(--muted)}
+.chip{align-self:flex-start;margin-top:4px;padding:2px 9px;border-radius:99px;background:var(--warm);border:1px solid var(--edge);font-size:12px;font-weight:700}
+.home-error{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.home-error p{margin:0}

@@ -1,0 +1,44 @@
+{
+  "format": "kashi-yatra-backup",
+  "version": 1,
+  "exportedAt": "2026-12-16T18:20:11.512Z",
+  "state": {
+    "end": 22,
+    "day": 20,
+    "done": {
+      "19Arrive in Varanasi": true,
+      "19Kaal Bhairav Mandir": true,
+      "19Lunch & rest": false,
+      "20Kashi Vishwanath": true,
+      "21One more night at Assi": true,
+      "22Collect bags at Assi": true,
+      "22Kaal Bhairav Mandir": false,
+      "23Something that never existed": true
+    },
+    "notes": "Return bus: Varanasi Cantt, 22 Dec 9:15 PM. Hotel near Assi, gali opposite the ghat steps.",
+    "theme": "light",
+    "expenses": [
+      {
+        "id": "6c1f4f0e-2a9b-4d47-9a51-0d2f6f4f8c10",
+        "name": "Auto to Kaal Bhairav",
+        "paise": 15000,
+        "category": "Travel",
+        "date": "2026-12-19"
+      },
+      {
+        "id": "b8a0c3de-7e7c-4b0e-8f6e-6bb7f0b0e911",
+        "name": "Prasad & flowers",
+        "paise": 25050,
+        "category": "Puja & offerings",
+        "date": "2026-12-19"
+      },
+      {
+        "id": "f2b5f5c1-3d55-4f1b-a1f2-9f0b6a3d2c12",
+        "name": "Thali near Godowlia",
+        "paise": 32000,
+        "category": "Food & drink",
+        "date": "2026-12-20"
+      }
+    ]
+  }
+}

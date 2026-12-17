@@ -1,0 +1,53 @@
+import { describe, expect, it } from "vitest";
+import { dateLabel, dateRange, dayMonth, daysBetween, isValidDate, todayLocal, weekday } from "./dates";
+import { money, toPaise, total } from "./money";
+
+describe("money", () => {
+  it("formats paise as en-IN rupees with 2 decimals", () => {
+    expect(money(0)).toBe("₹0.00");
+    expect(money(15000)).toBe("₹150.00");
+    expect(money(12345678)).toBe("₹1,23,456.78");
+    expect(money(1_000_000_000)).toBe("₹1,00,00,000.00");
+  });
+
+  it("converts amounts to integer paise like the legacy form", () => {
+    expect(toPaise("12.34")).toBe(1234);
+    expect(toPaise("0.01")).toBe(1);
+    expect(toPaise("19.99")).toBe(1999);
+    expect(toPaise("1.005")).toBe(100); // float rounding, same as legacy Math.round(Number(x) * 100)
+    expect(Number.isNaN(toPaise("abc"))).toBe(true);
+    expect(total([{ paise: 100 }, { paise: 250 }])).toBe(350);
+  });
+});
+
+describe("dates", () => {
+  it("accepts only real calendar dates", () => {
+    expect(isValidDate("2026-12-19")).toBe(true);
+    expect(isValidDate("2024-02-29")).toBe(true);
+    expect(isValidDate("2026-02-30")).toBe(false);
+    expect(isValidDate("2023-02-29")).toBe(false);
+    expect(isValidDate("2026-13-01")).toBe(false);
+    expect(isValidDate("2026-1-01")).toBe(false);
+    expect(isValidDate("")).toBe(false);
+    expect(isValidDate(20261219)).toBe(false);
+  });
+
+  it("derives weekdays from the date (legacy: Sat Sun Mon Tue for 19-22 Dec 2026)", () => {
+    expect(["2026-12-19", "2026-12-20", "2026-12-21", "2026-12-22"].map(weekday)).toEqual(["Sat", "Sun", "Mon", "Tue"]);
+    expect(weekday("2026-12-18")).toBe("Fri");
+  });
+
+  it("formats day labels and header ranges", () => {
+    expect(dayMonth("2026-12-19")).toBe("19 Dec");
+    expect(dateRange("2026-12-18", "2026-12-21")).toBe("18–21 Dec 2026");
+    expect(dateRange("2026-11-28", "2026-12-02")).toBe("28 Nov–2 Dec 2026");
+    expect(dateRange("2026-12-28", "2027-01-02")).toBe("28 Dec–2 Jan 2027");
+    expect(dateLabel("2026-12-03")).toBe("3 Dec 2026");
+  });
+
+  it("computes local today and day differences", () => {
+    expect(todayLocal(new Date(2026, 11, 17, 23, 59))).toBe("2026-12-17");
+    expect(daysBetween("2026-12-17", "2026-12-18")).toBe(1);
+    expect(daysBetween("2026-12-28", "2027-01-02")).toBe(5);
+  });
+});
