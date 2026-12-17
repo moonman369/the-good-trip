@@ -55,7 +55,8 @@ const trip = {
   notesIntro: L.notesIntro,
   notesPlaceholder: L.notesPlaceholder,
   expenseNamePlaceholder: L.expenseNamePlaceholder,
-  expenseCategories: L.categories,
+  // Legacy categories plus ones added later, kept before "Other" so it stays last.
+  expenseCategories: [...L.categories.filter((c) => c !== "Other"), "Daily Use", "Medical", "Other"],
   days,
   published: true,
 };

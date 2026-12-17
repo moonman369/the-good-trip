@@ -46,7 +46,9 @@ describe("kashi-yatra seed", () => {
   });
 
   it("copies the remaining trip copy from the legacy file", () => {
-    expect(seed.expenseCategories).toEqual(legacy.categories);
+    // Every legacy category, in order, so old expenses and v1 backups stay valid; plus the ones added since.
+    expect(seed.expenseCategories.filter((c) => legacy.categories.includes(c))).toEqual(legacy.categories);
+    expect(seed.expenseCategories).toEqual(["Travel", "Stay", "Food & drink", "Puja & offerings", "Shopping", "Daily Use", "Medical", "Other"]);
     expect(seed.notesIntro).toBe(legacy.notesIntro);
     expect(seed.notesPlaceholder).toBe(legacy.notesPlaceholder);
     expect(seed.expenseNamePlaceholder).toBe(legacy.expenseNamePlaceholder);
