@@ -29,7 +29,52 @@ export function progress(day: Day, returnDate: string, done: Record<string, bool
   return { done: counted.filter((i) => done[doneKey(day.date, i.id)]).length, total: counted.length };
 }
 
-export const mapUrl = (query: string, suffix: string) =>
+// ---------------------------------------------------------------- "next up" (display only, never saved)
+
+const CLOCK = String.raw`(\d{1,2})(?::(\d{2}))?`;
+const MERIDIEM = String.raw`\s*([ap])\.?\s*m\b\.?`;
+/** "1:45–4 PM", "7:30–9:30 PM", "10:30 AM - 1 PM", "11 to 1 PM" */
+const RANGE = new RegExp(String.raw`${CLOCK}(?:${MERIDIEM})?\s*(?:[–—-]|to)\s*${CLOCK}${MERIDIEM}`, "i");
+/** "9:30 AM", "1:00 PM onwards" */
+const SINGLE = new RegExp(`${CLOCK}${MERIDIEM}`, "i");
+
+/**
+ * Minutes after midnight when a spot starts, from its time label. Null when the label has no clock time
+ * ("On the way", "Before departure"). A range without AM/PM on its start takes it from the end
+ * ("1:45–4 PM" → 1:45 PM), unless that would put the start after the end ("11–1 PM" → 11 AM).
+ */
+export function startMinutes(label: string): number | null {
+  const range = RANGE.exec(label);
+  const m = range ?? SINGLE.exec(label);
+  if (!m) return null;
+  const hour = Number(m[1]);
+  const minute = m[2] ? Number(m[2]) : 0;
+  if (hour < 1 || hour > 12 || minute > 59) return null;
+  let pm: boolean;
+  if (m[3]) pm = m[3].toLowerCase() === "p";
+  else {
+    pm = range![6]!.toLowerCase() === "p";
+    if (hour % 12 > Number(range![4]) % 12) pm = !pm;
+  }
+  return (hour % 12) * 60 + minute + (pm ? 720 : 0);
+}
+
+/**
+ * The first shown spot that isn't checked or skipped and starts now or later, but only on the day
+ * that is today. Otherwise null.
+ */
+export function nextStop(day: Day, returnDate: string, done: Record<string, boolean>, now: { date: string; minutes: number }): Item | null {
+  if (day.date !== now.date) return null;
+  return (
+    shownItems(day, returnDate).find((i) => {
+      if (i.skipped || done[doneKey(day.date, i.id)]) return false;
+      const start = startMinutes(i.time);
+      return start !== null && start >= now.minutes;
+    }) ?? null
+  );
+}
+
+export const mapUrl =(query: string, suffix: string) =>
   "https://www.google.com/maps/search/?api=1&query=" + encodeURIComponent(suffix ? `${query}, ${suffix}` : query);
 
 export const directionsUrl = (query: string) =>

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { dateLabel, dateRange, dayMonth, daysBetween, isValidDate, todayLocal, weekday } from "./dates";
+import { dateLabel, dateRange, dayMonth, daysBetween, isValidDate, todayLocal, weekday, zonedNow } from "./dates";
+import { sortExpenses } from "./expenses";
 import { money, toPaise, total } from "./money";
 
 describe("money", () => {
@@ -49,5 +50,27 @@ describe("dates", () => {
     expect(todayLocal(new Date(2026, 11, 17, 23, 59))).toBe("2026-12-17");
     expect(daysBetween("2026-12-17", "2026-12-18")).toBe(1);
     expect(daysBetween("2026-12-28", "2027-01-02")).toBe(5);
+  });
+});
+
+describe("zonedNow", () => {
+  it("gives the date and minutes in Asia/Kolkata, whatever the device's zone", () => {
+    expect(zonedNow("Asia/Kolkata", new Date("2026-12-19T07:30:00Z"))).toEqual({ date: "2026-12-19", minutes: 13 * 60 }); // 1:00 PM IST
+    expect(zonedNow("Asia/Kolkata", new Date("2026-12-18T19:00:00Z"))).toEqual({ date: "2026-12-19", minutes: 30 }); // 12:30 AM IST, next day
+  });
+});
+
+describe("sortExpenses", () => {
+  const e = (id: string, date: string, paise: number, category: string) => ({ id, name: id, date, paise, category });
+  // In the order they were added.
+  const list = [e("a", "2026-12-19", 500, "Travel"), e("b", "2026-12-20", 100, "Food & drink"), e("c", "2026-12-19", 900, "Stay"), e("d", "2026-12-20", 500, "Daily Use")];
+  const ids = (sort: Parameters<typeof sortExpenses>[1]) => sortExpenses(list, sort).map((x) => x.id).join("");
+
+  it("sorts by date, amount and category, with ties newest first", () => {
+    expect(ids("date-desc")).toBe("dbca"); // newest date first, then most recently added
+    expect(ids("date-asc")).toBe("acbd");
+    expect(ids("amount-desc")).toBe("cdab");
+    expect(ids("category")).toBe("dbca"); // Daily Use, Food & drink, Stay, Travel
+    expect(list.map((x) => x.id).join("")).toBe("abcd"); // the input is not mutated
   });
 });

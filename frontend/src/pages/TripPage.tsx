@@ -127,7 +127,7 @@ function TripView({ trip }: { trip: Trip }) {
         <ExpensesView key={resetCount} trip={trip} state={state} update={update} />
       </div>
       <div hidden={view !== "backup"}>
-        <BackupView trip={trip} state={state} update={update} adopt={adopt} onReset={() => setResetCount((n) => n + 1)} />
+        <BackupView trip={trip} state={state} adopt={adopt} onReset={() => setResetCount((n) => n + 1)} />
       </div>
       <p id="save" role="status" className={storageOk ? "" : "error"}>
         {storageOk ? (

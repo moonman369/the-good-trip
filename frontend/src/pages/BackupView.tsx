@@ -9,20 +9,27 @@ import type { Trip, TripState } from "../lib/types";
 type Props = {
   trip: Trip;
   state: TripState;
-  update: (change: (s: TripState) => TripState) => boolean;
   /** Replaces local state with a copy the server already saved. */
   adopt: (state: TripState) => boolean;
   /** Tells the other views to drop half-finished forms. */
   onReset: () => void;
 };
 
-export function BackupView({ trip, state, update, adopt, onReset }: Props) {
+/** What the password form will save once the server accepts the password. */
+type Pending = { kind: "restore"; backup: ReturnType<typeof parseBackup> } | { kind: "reset" };
+
+const MESSAGES = {
+  restore: { done: "Backup restored and saved to the database.", offline: "Connect to the internet to restore a backup.", cancelled: "Restore cancelled. Your current data is unchanged." },
+  reset: { done: "Itinerary reset to the original plan and saved to the database.", offline: "Connect to the internet to reset the itinerary.", cancelled: "Reset cancelled. Your itinerary is unchanged." },
+};
+
+export function BackupView({ trip, state, adopt, onReset }: Props) {
   const theme = useTheme();
   const fileRef = useRef<HTMLInputElement>(null);
   const [hasFile, setHasFile] = useState(false);
   const [busy, setBusy] = useState(false);
-  /** A validated, confirmed backup waiting for the password. */
-  const [pending, setPending] = useState<ReturnType<typeof parseBackup> | null>(null);
+  /** A confirmed restore (validated backup) or reset, waiting for the password. */
+  const [pending, setPending] = useState<Pending | null>(null);
   const [password, setPassword] = useState("");
   const [status, setStatus] = useState({ text: "", error: false });
   const note = (text: string, error = false) => setStatus({ text, error });
@@ -55,7 +62,7 @@ export function BackupView({ trip, state, update, adopt, onReset }: Props) {
         return;
       }
       note("");
-      setPending(parsed);
+      setPending({ kind: "restore", backup: parsed });
     } catch (error) {
       note(`Could not restore. ${(error as Error).message || "Invalid backup."} Your current data is unchanged.`, true);
     } finally {
@@ -63,50 +70,83 @@ export function BackupView({ trip, state, update, adopt, onReset }: Props) {
     }
   }
 
-  // Step 2: the server checks the password and overwrites the database. Local data changes only after it says OK.
-  async function confirmRestore(event: FormEvent) {
+  // Step 2 (restore and reset): the server checks the password and overwrites the database.
+  // Local data changes only after it says OK.
+  async function confirmWithPassword(event: FormEvent) {
     event.preventDefault();
     if (!pending) return;
+    const msg = MESSAGES[pending.kind];
     setBusy(true);
     try {
+      const next = pending.kind === "restore" ? pending.backup.state : resetItinerary(state, trip);
       const { state: saved } = await api<{ state: TripState }>(`/api/trips/${trip.slug}/state/restore`, {
         method: "POST",
-        body: { password, state: pending.state },
+        body: { password, state: next },
       });
       const storedLocally = adopt(saved);
-      if (pending.theme) setTheme(pending.theme);
+      if (pending.kind === "restore") {
+        if (pending.backup.theme) setTheme(pending.backup.theme);
+        fileRef.current!.value = "";
+        setHasFile(false);
+      }
       onReset();
-      fileRef.current!.value = "";
-      setHasFile(false);
       setPending(null);
-      note(
-        storedLocally
-          ? "Backup restored and saved to the database."
-          : "Backup restored and saved to the database. This browser couldn't store it; reload to load it from the database.",
-        !storedLocally,
-      );
+      note(storedLocally ? msg.done : `${msg.done} This browser couldn't store it; reload to load it from the database.`, !storedLocally);
     } catch (e) {
       if (e instanceof ApiError && e.status === 403) note("Wrong password. Nothing was changed.", true);
       else if (e instanceof ApiError && e.status === 429) note("Too many attempts. Try again later. Nothing was changed.", true);
-      else note("Connect to the internet to restore a backup.", true);
+      else note(msg.offline, true);
     } finally {
       setPassword("");
       setBusy(false);
     }
   }
 
-  function cancelRestore() {
+  function cancelPassword() {
+    if (pending) note(MESSAGES[pending.kind].cancelled);
     setPending(null);
     setPassword("");
-    note("Restore cancelled. Your current data is unchanged.");
   }
 
+  // Step 1 of a reset: confirm. Step 2 is the same password check as a restore.
   function reset() {
-    if (!window.confirm("Reset the itinerary to the original plan?\nYour changes to spots and day details will be lost. Checkmarks, notes and expenses stay.")) return;
-    const saved = update((s) => resetItinerary(s, trip));
-    onReset();
-    note(saved ? "Itinerary reset to the original plan." : "Reset in memory. Export a backup to keep it.", !saved);
+    if (!window.confirm("Reset the itinerary to the original plan?\nYour changes to spots and day details will be lost. Checkmarks, notes and expenses stay.")) {
+      note(MESSAGES.reset.cancelled);
+      return;
+    }
+    note("");
+    setPending({ kind: "reset" });
   }
+
+  const passwordForm = (
+    <form
+      className="inline-form"
+      role="dialog"
+      aria-label={pending?.kind === "reset" ? "Confirm reset with your password" : "Confirm restore with your password"}
+      onSubmit={confirmWithPassword}
+    >
+      <label className="field" htmlFor="restore-password">
+        Password
+        <input
+          id="restore-password"
+          type="password"
+          autoComplete="current-password"
+          required
+          autoFocus
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+        />
+      </label>
+      <div className="actions">
+        <button className="primary" type="submit" disabled={busy}>
+          {pending?.kind === "reset" ? "Reset and save" : "Restore and save"}
+        </button>
+        <button type="button" onClick={cancelPassword}>
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
 
   return (
     <div className="panel">
@@ -137,45 +177,28 @@ export function BackupView({ trip, state, update, adopt, onReset }: Props) {
             accept=".json,application/json"
             onChange={(e) => {
               setHasFile(!!e.target.files?.length);
-              setPending(null);
-              note("");
+              if (pending?.kind === "restore") {
+                setPending(null);
+                note("");
+              }
             }}
           />
         </label>
         <button type="button" disabled={!hasFile || busy || !!pending} onClick={chooseRestore}>
           Restore backup
         </button>
-        {pending && (
-          <form className="inline-form" role="dialog" aria-label="Confirm restore with your password" onSubmit={confirmRestore}>
-            <label className="field" htmlFor="restore-password">
-              Password
-              <input
-                id="restore-password"
-                type="password"
-                autoComplete="current-password"
-                required
-                autoFocus
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-              />
-            </label>
-            <div className="actions">
-              <button className="primary" type="submit" disabled={busy}>
-                Restore and save
-              </button>
-              <button type="button" onClick={cancelRestore}>
-                Cancel
-              </button>
-            </div>
-          </form>
-        )}
+        {pending?.kind === "restore" && passwordForm}
       </div>
       <div className="backup-card">
         <h3>Reset itinerary</h3>
-        <p>Puts the original plan back: undoes added, edited, deleted, moved and skipped spots and day details.</p>
-        <button type="button" onClick={reset}>
+        <p>
+          Puts the original plan back: undoes added, edited, deleted, moved and skipped spots and day details. Asks for your password
+          and saves to the database, so it needs an internet connection.
+        </p>
+        <button type="button" disabled={busy || !!pending} onClick={reset}>
           Reset itinerary to original
         </button>
+        {pending?.kind === "reset" && passwordForm}
       </div>
       <p id="backup-status" role="status" className={status.error ? "error" : ""}>
         {status.text}

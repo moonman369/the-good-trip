@@ -68,7 +68,8 @@ textarea{resize:vertical}
 .backup-card button{width:100%;margin:2px 0}
 #backup-file{margin:6px 0;font-size:14px}
 .breakdown{padding-top:6px}
-.breakdown div{display:flex;justify-content:space-between;gap:8px;padding:6px 0;color:var(--muted);font-size:13px;border-bottom:1px solid var(--edge)}
+#expense-breakdown>div{display:flex;justify-content:space-between;gap:8px;padding:6px 0;color:var(--muted);font-size:13px;border-bottom:1px solid var(--edge)}
+#expense-breakdown span{min-width:0;overflow-wrap:anywhere}
 @media(max-width:355px){h1{font-size:31px}button{padding-inline:8px}#theme{font-size:12px}#app-nav{padding-inline:10px}#return-options{padding-inline:10px}}
 
 /* ---- Additions (not in the legacy file) ---- */
@@ -105,3 +106,24 @@ header.landing{padding-bottom:44px}
 .features{list-style:none;margin:18px 0 20px;padding:0;display:grid;gap:10px}
 .features li{padding:12px 14px;background:var(--warm);border:1px solid var(--edge);border-radius:12px}
 a.button{display:flex;align-items:center;justify-content:center;min-height:44px;padding:6px 12px;border-radius:10px;font-weight:700;text-decoration:none}
+
+/* Day note, under the subtitle */
+.day-note{margin:-4px 0 10px}
+.day-note summary{padding:8px 0;font-size:14px;color:var(--accent)}
+.day-note aside{margin:2px 0 4px}
+
+/* Next up (today only) */
+.next-pill{display:inline-block;flex:none;padding:1px 8px;border-radius:99px;background:var(--day);color:#fff;font:bold 11px/1.6 system-ui;letter-spacing:.5px;text-transform:uppercase}
+.time-line{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px}
+.time-line time{display:inline}
+.next-bar{display:flex;align-items:center;gap:10px;width:100%;margin:6px 0 2px;text-align:left;border-color:var(--day)}
+.next-text{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.next-text time{display:inline;margin-right:4px}
+.row.next{background:var(--warm);margin-inline:-16px;padding-inline:16px}
+
+/* Expenses: filters and sort */
+.expense-controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px}
+.expense-controls .sort{grid-column:1/-1}
+.expense-controls .field{margin-bottom:8px}
+#filter-total{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 12px}
+.link-button{border:0;padding:4px 2px;min-height:32px;color:var(--link);font-weight:600;text-decoration:underline}

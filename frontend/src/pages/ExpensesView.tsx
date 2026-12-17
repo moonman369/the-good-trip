@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { dateLabel, todayLocal } from "../lib/dates";
+import { EXPENSE_SORTS, sortExpenses, type ExpenseSort } from "../lib/expenses";
 import { money, toPaise, total } from "../lib/money";
 import { goodExpense } from "../lib/state";
 import type { Expense, Trip, TripState } from "../lib/types";
@@ -16,23 +17,35 @@ export function ExpensesView({ trip, state, update }: Props) {
   const [category, setCategory] = useState(categories[0]!);
   const [date, setDate] = useState(todayLocal);
   const [filter, setFilter] = useState("all");
+  const [categoryFilter, setCategoryFilter] = useState("all");
+  const [sort, setSort] = useState<ExpenseSort>("date-desc");
   const [status, setStatus] = useState({ text: "", error: false });
   const formRef = useRef<HTMLFormElement>(null);
   const nameRef = useRef<HTMLInputElement>(null);
 
   const dates = [...new Set(state.expenses.map((e) => e.date))].sort().reverse();
   const current = dates.includes(filter) ? filter : "all";
-  // A filter whose date no longer has entries falls back to "All dates" (legacy behaviour).
+  const usedCategories = categories.filter((c) => state.expenses.some((e) => e.category === c));
+  const currentCategory = usedCategories.includes(categoryFilter) ? categoryFilter : "all";
+  // A filter whose date (or category) no longer has entries falls back to "All" (legacy behaviour for dates).
   useEffect(() => {
     if (current !== filter) setFilter(current);
-  }, [current, filter]);
+    if (currentCategory !== categoryFilter) setCategoryFilter(currentCategory);
+  }, [current, filter, currentCategory, categoryFilter]);
 
-  // Newest date first; within a date, most recently added first (stable sort of the reversed list).
-  const entries = state.expenses
-    .filter((e) => current === "all" || e.date === current)
-    .reverse()
-    .sort((a, b) => b.date.localeCompare(a.date));
-  const breakdown = categories.map((c) => [c, total(entries.filter((e) => e.category === c))] as const).filter(([, sum]) => sum > 0);
+  const forDate = state.expenses.filter((e) => current === "all" || e.date === current);
+  const entries = sortExpenses(
+    forDate.filter((e) => currentCategory === "all" || e.category === currentCategory),
+    sort,
+  );
+  const filtered = current !== "all" || currentCategory !== "all";
+  // The category breakdown follows the date filter only, so it still compares categories.
+  const breakdown = categories.map((c) => [c, total(forDate.filter((e) => e.category === c))] as const).filter(([, sum]) => sum > 0);
+
+  function clearFilters() {
+    setFilter("all");
+    setCategoryFilter("all");
+  }
 
   const note = (text: string, error = false) => setStatus({ text, error });
 
@@ -59,7 +72,9 @@ export function ExpensesView({ trip, state, update }: Props) {
     }));
     resetForm();
     setDate(date); // keep the chosen date for the next entry
-    if (current !== "all" && current !== date) setFilter("all"); // make sure the new entry is visible
+    // Make sure the new entry is visible.
+    if (current !== "all" && current !== date) setFilter("all");
+    if (currentCategory !== "all" && currentCategory !== category) setCategoryFilter("all");
     note(saved ? (wasEdit ? "Expense updated." : "Expense added.") : "Updated in memory. Export a backup to keep it.", !saved);
   }
 
@@ -156,22 +171,59 @@ export function ExpensesView({ trip, state, update }: Props) {
           {status.text}
         </p>
       </form>
-      <label className="field" htmlFor="expense-filter">
-        View expenses
-        <select id="expense-filter" value={current} onChange={(e) => setFilter(e.target.value)}>
-          <option value="all">All dates</option>
-          {dates.map((d) => (
-            <option key={d} value={d}>
-              {dateLabel(d)}
-            </option>
-          ))}
-        </select>
-      </label>
+      <h3>View expenses</h3>
+      <div className="expense-controls">
+        <label className="field" htmlFor="expense-filter">
+          Date
+          <select id="expense-filter" value={current} onChange={(e) => setFilter(e.target.value)}>
+            <option value="all">All dates</option>
+            {dates.map((d) => (
+              <option key={d} value={d}>
+                {dateLabel(d)}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="field" htmlFor="expense-category-filter">
+          Category
+          <select id="expense-category-filter" value={currentCategory} onChange={(e) => setCategoryFilter(e.target.value)}>
+            <option value="all">All categories</option>
+            {usedCategories.map((c) => (
+              <option key={c}>{c}</option>
+            ))}
+          </select>
+        </label>
+        <label className="field sort" htmlFor="expense-sort">
+          Sort by
+          <select id="expense-sort" value={sort} onChange={(e) => setSort(e.target.value as ExpenseSort)}>
+            {Object.entries(EXPENSE_SORTS).map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
       <p id="filter-total" aria-live="polite">
-        {current === "all" ? "All dates" : dateLabel(current)} · {money(total(entries))}
+        <span>
+          {filtered ? "Filtered: " : ""}
+          {current === "all" ? "All dates" : dateLabel(current)}
+          {currentCategory !== "all" && ` · ${currentCategory}`} · {money(total(entries))}
+        </span>
+        <span>
+          Sorted by {EXPENSE_SORTS[sort].toLowerCase()}
+          {filtered && (
+            <>
+              {" · "}
+              <button type="button" className="link-button" aria-label="Clear filters" onClick={clearFilters}>
+                Clear
+              </button>
+            </>
+          )}
+        </span>
       </p>
       <div id="expense-list">
-        {!entries.length && <p>No expenses yet. Add your first one above.</p>}
+        {!entries.length && <p>{state.expenses.length ? "No expenses match these filters." : "No expenses yet. Add your first one above."}</p>}
         {entries.map((e) => (
           <div className="expense-row" key={e.id}>
             <div>

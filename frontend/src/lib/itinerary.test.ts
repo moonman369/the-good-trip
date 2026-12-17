@@ -11,9 +11,11 @@ import {
   editDay,
   editSpot,
   moveSpot,
+  nextStop,
   progress,
   resetItinerary,
   shownItems,
+  startMinutes,
   toggleSkip,
   visibleDays,
 } from "./itinerary";
@@ -152,5 +154,57 @@ describe("editable spots", () => {
     expect(reset.days).not.toBe(trip.days);
     expect(reset.done).toEqual({ [doneKey(D, "lunch-rest")]: true });
     expect(reset.notes).toBe("keep me");
+  });
+});
+
+describe("next up", () => {
+  const h = (hh: number, mm = 0) => hh * 60 + mm;
+
+  it("reads the start time from time labels", () => {
+    expect(startMinutes("9:30 AM")).toBe(h(9, 30));
+    expect(startMinutes("12:30 PM")).toBe(h(12, 30));
+    expect(startMinutes("12:15 AM")).toBe(h(0, 15));
+    expect(startMinutes("10:00 PM")).toBe(h(22));
+    expect(startMinutes("1:45–4 PM")).toBe(h(13, 45)); // AM/PM from the end
+    expect(startMinutes("7:30–9:30 PM")).toBe(h(19, 30));
+    expect(startMinutes("10:30 AM - 1 PM")).toBe(h(10, 30));
+    expect(startMinutes("11–1 PM")).toBe(h(11)); // a start after the end means the morning
+    expect(startMinutes("1:00 PM onwards")).toBe(h(13));
+    expect(startMinutes("8 pm")).toBe(h(20));
+  });
+
+  it("has no start time for labels without a clock time", () => {
+    for (const label of ["On the way", "Before departure", "", "Day 2", "9:30", "13:00 PM", "9:75 AM"]) {
+      expect(startMinutes(label), label).toBeNull();
+    }
+  });
+
+  const day = {
+    date: "2026-12-19",
+    title: "",
+    subtitle: "",
+    items: [
+      { id: "a", time: "9:30 AM", title: "A", description: "" },
+      { id: "way", time: "On the way", title: "Way", description: "" },
+      { id: "b", time: "1:45–4 PM", title: "B", description: "" },
+      { id: "c", time: "4:30 PM", title: "C", description: "", skipped: true },
+      { id: "d", time: "1:00 PM onwards", title: "D", description: "" },
+      { id: "e", time: "7:30–9:30 PM", title: "E", description: "" },
+    ],
+  };
+  const at = (minutes: number, date = "2026-12-19") => ({ date, minutes });
+
+  it("is the first unchecked, unskipped spot that starts now or later", () => {
+    expect(nextStop(day, "2026-12-21", {}, at(h(8)))?.id).toBe("a");
+    expect(nextStop(day, "2026-12-21", {}, at(h(9, 30)))?.id).toBe("a"); // starts now
+    expect(nextStop(day, "2026-12-21", {}, at(h(9, 31)))?.id).toBe("b"); // "On the way" is never next
+    expect(nextStop(day, "2026-12-21", { "2026-12-19:b": true }, at(h(12)))?.id).toBe("d"); // checked
+    expect(nextStop(day, "2026-12-21", {}, at(h(14)))?.id).toBe("e"); // C is skipped, D has started
+    expect(nextStop(day, "2026-12-21", {}, at(h(19, 31)))).toBeNull(); // nothing left today
+  });
+
+  it("is nothing on any day that isn't today", () => {
+    expect(nextStop(day, "2026-12-21", {}, at(h(8), "2026-12-20"))).toBeNull();
+    expect(nextStop(day, "2026-12-21", {}, at(h(8), "2026-12-18"))).toBeNull();
   });
 });

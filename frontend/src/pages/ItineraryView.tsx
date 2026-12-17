@@ -1,5 +1,5 @@
-import { useState, type FormEvent } from "react";
-import { dayMonth, weekday } from "../lib/dates";
+import { useEffect, useState, type FormEvent } from "react";
+import { dayMonth, weekday, zonedNow } from "../lib/dates";
 import {
   addSpot,
   dayNote,
@@ -9,6 +9,7 @@ import {
   editSpot,
   mapUrl,
   moveSpot,
+  nextStop,
   progress,
   shownItems,
   toggleSkip,
@@ -19,6 +20,31 @@ import { NOTES_MAX } from "../lib/state";
 import type { Day, Item, Trip, TripState } from "../lib/types";
 
 type Props = { trip: Trip; state: TripState; update: (change: (s: TripState) => TripState) => boolean; active: boolean };
+
+/** "Next up" follows the trip's local time (IST), whatever the device's time zone. */
+const TRIP_TIME_ZONE = "Asia/Kolkata";
+
+/** The current time, refreshed at the start of every minute and when the page becomes visible again. */
+function useMinuteClock(): Date {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    let timer = 0;
+    const tick = () => {
+      setNow(new Date());
+      timer = window.setTimeout(tick, 60_000 - (Date.now() % 60_000) + 50);
+    };
+    timer = window.setTimeout(tick, 60_000 - (Date.now() % 60_000) + 50);
+    const onVisible = () => document.visibilityState === "visible" && setNow(new Date());
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, []);
+  return now;
+}
+
+const spotId = (id: string) => `spot-${id}`;
 
 /** Which inline form is open: day details, a new spot, or the id of the spot being edited. */
 type OpenForm = null | "day" | "new" | { id: string };
@@ -33,6 +59,13 @@ export function ItineraryView({ trip, state, update, active }: Props) {
   const note = dayNote(day, state.returnDate);
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState<OpenForm>(null);
+  const now = useMinuteClock();
+  const next = nextStop(day, state.returnDate, state.done, zonedNow(TRIP_TIME_ZONE, now));
+
+  function scrollToNext() {
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById(spotId(next!.id))?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" });
+  }
 
   function show(date: string) {
     if (date !== state.selectedDate) update((s) => ({ ...s, selectedDate: date }));
@@ -88,6 +121,12 @@ export function ItineraryView({ trip, state, update, active }: Props) {
           <>
             <h2>{day.title}</h2>
             <p>{day.subtitle}</p>
+            {note && (
+              <details className="day-note">
+                <summary>If delayed</summary>
+                <aside>{note}</aside>
+              </details>
+            )}
           </>
         )}
         <div className="bar">
@@ -96,6 +135,15 @@ export function ItineraryView({ trip, state, update, active }: Props) {
             {count.done} of {count.total} done
           </span>
         </div>
+        {next && (
+          <button type="button" className="next-bar" onClick={scrollToNext}>
+            <span className="next-pill">Next up</span>
+            <span className="next-text">
+              <time>{next.time}</time> {next.title}
+            </span>
+            <span aria-hidden="true">↓</span>
+          </button>
+        )}
         {items.map((item, i) =>
           typeof form === "object" && form?.id === item.id ? (
             <SpotForm
@@ -114,6 +162,7 @@ export function ItineraryView({ trip, state, update, active }: Props) {
               day={day}
               trip={trip}
               checked={!!state.done[doneKey(day.date, item.id)]}
+              isNext={item.id === next?.id}
               editing={editing}
               first={i === 0}
               last={i === items.length - 1}
@@ -153,7 +202,6 @@ export function ItineraryView({ trip, state, update, active }: Props) {
             {editing ? "Done editing" : "✎ Edit this day"}
           </button>
         </div>
-        {note && <aside>{note}</aside>}
       </main>
       <footer>
         <button id="next" type="button" onClick={() => show(isLast ? days[0]!.date : days[index + 1]!.date)}>
@@ -182,6 +230,7 @@ type RowProps = {
   day: Day;
   trip: Trip;
   checked: boolean;
+  isNext: boolean;
   editing: boolean;
   first: boolean;
   last: boolean;
@@ -189,10 +238,10 @@ type RowProps = {
   onEdit: () => void;
 };
 
-function SpotRow({ item, day, trip, checked, editing, first, last, update, onEdit }: RowProps) {
+function SpotRow({ item, day, trip, checked, isNext, editing, first, last, update, onEdit }: RowProps) {
   const key = doneKey(day.date, item.id);
   return (
-    <div className={item.skipped ? "row skipped" : "row"}>
+    <div id={spotId(item.id)} className={["row", item.skipped && "skipped", isNext && "next"].filter(Boolean).join(" ")}>
       <label className="it-label">
         <input
           type="checkbox"
@@ -201,7 +250,12 @@ function SpotRow({ item, day, trip, checked, editing, first, last, update, onEdi
           onChange={(e) => update((s) => ({ ...s, done: { ...s.done, [key]: e.target.checked } }))}
         />
         <div>
-          {item.time && <time>{item.time}</time>}
+          {(item.time || isNext) && (
+            <span className="time-line">
+              {item.time && <time>{item.time}</time>}
+              {isNext && <span className="next-pill">Next up</span>}
+            </span>
+          )}
           <b>{item.title}</b>
           {item.description && <em>{item.description}</em>}
           {item.skipped && <em className="skip-tag">Skipped</em>}

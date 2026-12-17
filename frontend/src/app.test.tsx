@@ -85,9 +85,8 @@ describe("backup restore", () => {
     localStorage.setItem("tgt:state:kashi-yatra", JSON.stringify({ state: local, dirty: false }));
     vi.stubGlobal("fetch", fetchMock);
     vi.spyOn(window, "confirm").mockReturnValue(true);
-    const update = vi.fn(() => true);
     const adopt = vi.fn(() => true);
-    await render(<BackupView trip={trip} state={local} update={update} adopt={adopt} onReset={() => {}} />);
+    await render(<BackupView trip={trip} state={local} adopt={adopt} onReset={() => {}} />);
 
     const input = $<HTMLInputElement>("#backup-file");
     Object.defineProperty(input, "files", { configurable: true, value: [new File([JSON.stringify(backup)], "b.json")] });
@@ -98,17 +97,16 @@ describe("backup restore", () => {
 
     await act(async () => type($("#restore-password"), "the-password"));
     await act(async () => $<HTMLFormElement>("form[role=dialog]").requestSubmit());
-    return { update, adopt };
+    return { adopt };
   }
 
   const reply = (status: number, body: unknown) => vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status }));
 
   it("leaves local data alone when the password is wrong", async () => {
     const fetchMock = reply(403, { error: { code: "wrong_password" } });
-    const { update, adopt } = await startRestore(fetchMock);
+    const { adopt } = await startRestore(fetchMock);
     await waitFor(() => text().includes("Wrong password. Nothing was changed."));
     expect(adopt).not.toHaveBeenCalled();
-    expect(update).not.toHaveBeenCalled();
     expect(JSON.parse(localStorage.getItem("tgt:state:kashi-yatra")!).state.notes).toBe("local notes");
     expect(document.documentElement.dataset.theme).not.toBe("light");
     // The password and the validated state went to the server, with the token.
@@ -119,10 +117,9 @@ describe("backup restore", () => {
   });
 
   it("changes nothing when offline", async () => {
-    const { update, adopt } = await startRestore(vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+    const { adopt } = await startRestore(vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
     await waitFor(() => text().includes("Connect to the internet to restore a backup."));
     expect(adopt).not.toHaveBeenCalled();
-    expect(update).not.toHaveBeenCalled();
   });
 
   it("replaces local data only after the server saved it", async () => {
@@ -131,5 +128,72 @@ describe("backup restore", () => {
     await waitFor(() => text().includes("Backup restored and saved to the database."));
     expect(adopt).toHaveBeenCalledWith(saved);
     expect(document.documentElement.dataset.theme).toBe("light");
+  });
+});
+
+describe("reset itinerary", () => {
+  // The user's copy differs from the trip: the first spot was renamed.
+  const edited = { ...defaultState(trip), notes: "keep me", updatedAt: "2026-12-19T10:00:00.000Z" };
+  edited.days[0]!.items[0]!.title = "Renamed spot";
+
+  const resetButton = () => [...container.querySelectorAll("button")].find((b) => b.textContent === "Reset itinerary to original")!;
+  const reply = (status: number, body: unknown) => vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status }));
+
+  async function startReset(fetchMock: ReturnType<typeof vi.fn>, confirmed = true) {
+    localStorage.setItem("tgt:token", "t");
+    vi.stubGlobal("fetch", fetchMock);
+    vi.spyOn(window, "confirm").mockReturnValue(confirmed);
+    const adopt = vi.fn(() => true);
+    const onReset = vi.fn();
+    await render(<BackupView trip={trip} state={edited} adopt={adopt} onReset={onReset} />);
+    await act(async () => resetButton().click());
+    return { adopt, onReset };
+  }
+
+  async function submitPassword(password: string) {
+    await waitFor(() => !!container.querySelector("#restore-password"));
+    await act(async () => type($("#restore-password"), password));
+    await act(async () => $<HTMLFormElement>("form[role=dialog]").requestSubmit());
+  }
+
+  it("does nothing, and asks for no password, when the confirm is cancelled", async () => {
+    const fetchMock = vi.fn();
+    const { adopt } = await startReset(fetchMock, false);
+    expect(window.confirm).toHaveBeenCalledWith(expect.stringContaining("Reset the itinerary to the original plan?"));
+    expect(container.querySelector("#restore-password")).toBeNull();
+    expect(text()).toContain("Reset cancelled. Your itinerary is unchanged.");
+    expect(fetchMock).not.toHaveBeenCalled();
+    expect(adopt).not.toHaveBeenCalled();
+  });
+
+  it("sends the reset state with the password to the restore endpoint, and changes nothing on a wrong password", async () => {
+    const fetchMock = reply(403, { error: { code: "wrong_password" } });
+    const { adopt, onReset } = await startReset(fetchMock);
+    await submitPassword("nope");
+    await waitFor(() => text().includes("Wrong password. Nothing was changed."));
+    expect(adopt).not.toHaveBeenCalled();
+    expect(onReset).not.toHaveBeenCalled();
+    const [url, init] = fetchMock.mock.calls[0]!;
+    expect(url).toBe("/api/trips/kashi-yatra/state/restore");
+    const body = JSON.parse(init.body);
+    expect(body.password).toBe("nope");
+    expect(body.state.days).toEqual(trip.days); // the original plan
+    expect(body.state.notes).toBe("keep me"); // everything else kept
+  });
+
+  it("changes nothing when offline", async () => {
+    const { adopt } = await startReset(vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+    await submitPassword("pw");
+    await waitFor(() => text().includes("Connect to the internet to reset the itinerary."));
+    expect(adopt).not.toHaveBeenCalled();
+  });
+
+  it("adopts the server's copy only after the password is accepted", async () => {
+    const saved = { ...edited, days: trip.days, updatedAt: "2026-12-20T08:00:00.000Z" };
+    const { adopt, onReset } = await startReset(reply(200, { state: saved }));
+    await submitPassword("right");
+    await waitFor(() => text().includes("Itinerary reset to the original plan and saved to the database."));
+    expect(adopt).toHaveBeenCalledWith(saved);
+    expect(onReset).toHaveBeenCalled();
   });
 });
