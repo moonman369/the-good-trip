@@ -9,15 +9,15 @@ name: Deploy backend to Oracle VM
 #   VM_SSH_KEY   private key whose public half is in that user's ~/.ssh/authorized_keys
 #   VM_APP_DIR   deploy directory on the VM, e.g. the-good-trip (relative = under the user's home)
 
+# Monorepo: runs only when the backend (or its deploy files) change. Frontend-only pushes are deployed by Vercel.
 on:
   push:
     branches: [main]
     paths:
       - "backend/**"
-      - "legacy/**"
-      - "docker-compose.yml"
+      - "docker-compose.yml"                   # the backend's compose file on the VM
       - ".github/workflows/deploy-backend.yml"
-  workflow_dispatch:
+  workflow_dispatch: # manual run from the Actions tab
 
 concurrency:
   group: deploy-backend
