@@ -16,11 +16,12 @@ function safeEqual(given: string, expected: string): boolean {
   return timingSafeEqual(a, b);
 }
 
-/** 10 attempts per 15 minutes per IP (login and backup restore). */
+/** 10 failed attempts per 15 minutes per IP (login and backup restore). */
 const attemptLimiter = () =>
   rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 10,
+    skipSuccessfulRequests: true, // only failed attempts count
     standardHeaders: "draft-8",
     legacyHeaders: false,
     message: { error: { code: "rate_limited", message: "Too many attempts. Try again later." } },
