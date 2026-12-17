@@ -94,7 +94,9 @@ function TripView({ trip }: { trip: Trip }) {
     document.title = `${trip.title} • ${monthYear(trip.startDate)}`;
   }, [trip]);
 
-  useEffect(() => window.scrollTo(0, 0), [view]);
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [view]);
 
   // The day tabs stick right below the app nav: measure its height instead of hard-coding it.
   useLayoutEffect(() => {

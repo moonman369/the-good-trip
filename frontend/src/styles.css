@@ -72,7 +72,7 @@ textarea{resize:vertical}
 @media(max-width:355px){h1{font-size:31px}button{padding-inline:8px}#theme{font-size:12px}#app-nav{padding-inline:10px}#return-options{padding-inline:10px}}
 
 /* ---- Additions (not in the legacy file) ---- */
-header .all-trips{display:inline-flex;align-items:center;min-height:40px;margin:-14px 0 4px;text-decoration:none}
+header .all-trips{display:flex;width:fit-content;align-items:center;min-height:40px;margin:-14px 0 4px;text-decoration:none}
 header .tagline{color:#e9dcc6;max-width:60%;position:relative}
 header .header-link{position:relative;color:#ffdfad;font-weight:600;font-size:14px;border:0;padding:0;text-decoration:underline;min-height:44px}
 #save a{font-weight:600}

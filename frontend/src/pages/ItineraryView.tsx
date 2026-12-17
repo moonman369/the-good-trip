@@ -271,7 +271,7 @@ function SpotForm({ item, onSave, onCancel }: { item?: Item; onSave: (f: SpotFie
       </label>
       <label className="field" htmlFor={`${prefix}-desc`}>
         Description
-        <textarea id={`${prefix}-desc`} rows={2} maxLength={2000} value={f.description} onChange={set("description")} />
+        <textarea id={`${prefix}-desc`} rows={3} maxLength={2000} value={f.description} onChange={set("description")} />
       </label>
       <div className="actions">
         <button className="primary" type="submit">
