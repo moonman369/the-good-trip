@@ -14,7 +14,6 @@ const { client, db } = await connect(config.mongoUrl, config.mongoDb);
 console.log("[startup] connected to MongoDB");
 
 if (config.seedOnStart) console.log("[startup] seed:", await seedTrips(db));
-if (!config.ownerPassword) console.warn("[startup] OWNER_PASSWORD is not set; sign-in is disabled");
 
 const server = createApp(db, config).listen(config.port, () => {
   console.log(`[startup] API listening on :${config.port}`);

@@ -34,8 +34,9 @@ services:
       NODE_ENV: ${NODE_ENV:-production}
       PORT: "4000"
       MONGO_URL: ${MONGO_URL:?set in .env}
+      OWNER_USERNAME: ${OWNER_USERNAME:?set in .env}
       OWNER_PASSWORD: ${OWNER_PASSWORD:?set in .env}
-      SESSION_SECRET: ${SESSION_SECRET:?set in .env}
+      JWT_SECRET: ${JWT_SECRET:?set in .env}
       SEED_ON_START: ${SEED_ON_START:-true}
     # No published ports: nginx in the web container proxies /api/ to it.
 

@@ -107,7 +107,8 @@ export const tripStateSchema = z.strictObject({
 export type TripState = z.infer<typeof tripStateSchema>;
 
 export const putStateBodySchema = z.strictObject({ state: tripStateSchema });
-export const loginBodySchema = z.strictObject({ password: text(500) });
+export const loginBodySchema = z.strictObject({ username: text(200), password: text(500) });
+export const restoreBodySchema = z.strictObject({ password: text(500), state: tripStateSchema });
 
 /** Trip-dependent rules a plain schema can't express (mirrors the legacy normalize(strict) + goodExpense). */
 export function stateProblems(state: TripState, trip: Pick<TripSeed, "returnOptions" | "expenseCategories">): string[] {

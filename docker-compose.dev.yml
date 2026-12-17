@@ -1,5 +1,7 @@
 # Local development: MongoDB only (no auth, bound to localhost).
 # Run the API and the web app with `npm run dev` in backend/ and frontend/.
+# The API reads backend/.env: OWNER_USERNAME, OWNER_PASSWORD and JWT_SECRET (32+ chars) are required.
+# MONGO_URL defaults to this container. Backend API tests also use it (throwaway database) or TEST_MONGO_URL.
 name: the-good-trip-dev
 
 services:
