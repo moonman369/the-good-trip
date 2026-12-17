@@ -1,0 +1,291 @@
+{
+  "slug": "kashi-yatra",
+  "title": "Kashi Yatra",
+  "tagline": "Baba, the ghats and Maa Ganga in Varanasi",
+  "heroArt": "kashi",
+  "startDate": "2026-12-18",
+  "endDate": "2026-12-22",
+  "returnOptions": [
+    "2026-12-21",
+    "2026-12-22"
+  ],
+  "defaultReturn": "2026-12-21",
+  "homeBase": {
+    "label": "Back to Assi Ghat",
+    "mapQuery": "Assi Ghat Varanasi"
+  },
+  "mapSuffix": "Varanasi, Uttar Pradesh",
+  "timezoneLabel": "IST",
+  "notesSummary": "Bus, stay & personal notes",
+  "notesIntro": "Outbound bus • Fri 18 Dec, 8 PM. Return unbooked. Add your pickup point, hotel and timings below.",
+  "notesPlaceholder": "My return bus, hotel landmark…",
+  "expenseNamePlaceholder": "e.g. Auto to Kaal Bhairav",
+  "expenseCategories": [
+    "Travel",
+    "Stay",
+    "Food & drink",
+    "Puja & offerings",
+    "Shopping",
+    "Other"
+  ],
+  "days": [
+    {
+      "date": "2026-12-19",
+      "title": "Baba first, then the ghats",
+      "subtitle": "Fri 18 Dec · Board at 8 PM. On arrival, keep the stop at Assi brief. No other darshan before Baba.",
+      "items": [
+        {
+          "id": "arrive-in-varanasi",
+          "time": "9:30 AM",
+          "title": "Arrive in Varanasi",
+          "description": "Drop bags near Assi and freshen up. Arrange early access.",
+          "mapQuery": "Assi Ghat"
+        },
+        {
+          "id": "kaal-bhairav-mandir",
+          "time": "11:30 AM",
+          "title": "Kaal Bhairav Mandir",
+          "description": "Allow up to 2 hours for puja. If closed for bhog, eat nearby and return when it reopens.",
+          "mapQuery": "Shri Kaal Bhairav Mandir Bhaironath"
+        },
+        {
+          "id": "lunch-rest",
+          "time": "1:30 PM",
+          "title": "Lunch & rest",
+          "description": "Rest before the late night. Skip the next stop if delayed."
+        },
+        {
+          "id": "panchganga-ghat",
+          "time": "4:30 PM",
+          "title": "Panchganga Ghat",
+          "description": "Optional walk to Bindu Madhav. Check the public approach to Manikarnika before dark.",
+          "mapQuery": "Panchganga Ghat"
+        },
+        {
+          "id": "dinner-a-break",
+          "time": "7:00 PM",
+          "title": "Dinner & a break",
+          "description": "Confirm a late ride back to Assi and arrange company."
+        },
+        {
+          "id": "manikarnika-ghat",
+          "time": "10:00 PM",
+          "title": "Manikarnika Ghat",
+          "description": "Use an open public viewpoint only. Keep clear of rites and construction. No photos.",
+          "mapQuery": "Manikarnika Ghat"
+        },
+        {
+          "id": "bhairava-sadhana",
+          "time": "11:00 PM",
+          "title": "Bhairava sadhana",
+          "description": "Quiet mental japa only where welcome. If unsure, return to your room near Assi."
+        }
+      ],
+      "note": {
+        "default": "Confirm access locally before heading out. If restricted, try again on the 20th with a companion."
+      }
+    },
+    {
+      "date": "2026-12-20",
+      "title": "Vishwanath & Maa Ganga",
+      "subtitle": "Head from Assi to Godowlia, then walk the old-city lanes. Keep the morning free for queues.",
+      "items": [
+        {
+          "id": "leave-assi-after-breakfast",
+          "time": "7:30 AM",
+          "title": "Leave Assi after breakfast",
+          "description": "Travel light for temple entry.",
+          "mapQuery": "Godowlia Chowk"
+        },
+        {
+          "id": "kashi-vishwanath",
+          "time": "8:15 AM",
+          "title": "Kashi Vishwanath",
+          "description": "Allow around 2 hours for Jyotirlinga darshan.",
+          "mapQuery": "Shri Kashi Vishwanath Temple"
+        },
+        {
+          "id": "maa-annapurna-mandir",
+          "time": "10:30 AM",
+          "title": "Maa Annapurna Mandir",
+          "description": "Keep this stop even if the queue runs long. Confirm reopening if needed.",
+          "mapQuery": "Annapurna Devi Mandir Vishwanath Gali"
+        },
+        {
+          "id": "vishalakshi-shaktipeeth",
+          "time": "11:30 AM",
+          "title": "Vishalakshi Shaktipeeth",
+          "description": "Walk towards Meer Ghat.",
+          "mapQuery": "Vishalakshi Temple Meer Ghat"
+        },
+        {
+          "id": "lunch-downtime",
+          "time": "12:30 PM",
+          "title": "Lunch & downtime",
+          "description": "Rest near the river. Lalita Ghat and Nepali Mandir if time permits.",
+          "mapQuery": "Lalita Ghat"
+        },
+        {
+          "id": "dashashwamedh-ghat",
+          "time": "4:30 PM",
+          "title": "Dashashwamedh Ghat",
+          "description": "Find a spot by 5 PM. Confirm the start on arrival.",
+          "mapQuery": "Dashashwamedh Ghat"
+        },
+        {
+          "id": "ganga-aarti",
+          "time": "6:00 PM",
+          "title": "Ganga Aarti",
+          "description": "Stay for the full ceremony. Allow time for the crowd to clear.",
+          "mapQuery": "Dashashwamedh Ghat"
+        },
+        {
+          "id": "dinner-near-assi",
+          "time": "8:00 PM",
+          "title": "Dinner near Assi",
+          "description": "Return via Godowlia.",
+          "mapQuery": "Assi Ghat"
+        },
+        {
+          "id": "late-night-japa",
+          "time": "10:30 PM",
+          "title": "Late-night japa",
+          "description": "Use a permitted, well-lit spot with company or practise in your room."
+        }
+      ],
+      "note": {
+        "default": "If you missed Manikarnika, stay in the old city after Aarti for dinner and check access again before returning to Assi."
+      }
+    },
+    {
+      "date": "2026-12-21",
+      "title": "Assi & southern Kashi",
+      "subtitle": "Start close to home. If you need a slow morning, skip sunrise and go straight to Durga Kund.",
+      "items": [
+        {
+          "id": "assi-ghat-sunrise",
+          "time": "6:15 AM",
+          "title": "Assi Ghat sunrise",
+          "description": "Optional boat ride if visibility and local conditions allow.",
+          "mapQuery": "Assi Ghat"
+        },
+        {
+          "id": "durga-kund-mandir",
+          "time": "8:00 AM",
+          "title": "Durga Kund Mandir",
+          "description": "Breakfast, then darshan of Maa Durga.",
+          "mapQuery": "Durga Mandir Durga Kund"
+        },
+        {
+          "id": "sankat-mochan-hanuman",
+          "time": "9:15 AM",
+          "title": "Sankat Mochan Hanuman",
+          "description": "Skip optional extras if queues are long.",
+          "mapQuery": "Sankat Mochan Hanuman Temple"
+        },
+        {
+          "id": "batuk-bhairav-mandir",
+          "time": "10:45 AM",
+          "title": "Batuk Bhairav Mandir",
+          "description": "Allow time for darshan and japa.",
+          "mapQuery": "Batuk Bhairav Mandir Kamachha"
+        },
+        {
+          "id": "lunch-rest-near-assi",
+          "time": "12:30 PM",
+          "title": "Lunch & rest near Assi",
+          "description": "Leave bags with your host if checking out.",
+          "mapQuery": "Assi Ghat"
+        },
+        {
+          "id": "ruru-bhairav-hanuman-ghat",
+          "time": "3:30 PM",
+          "title": "Ruru Bhairav · Hanuman Ghat",
+          "description": "Check shrine hours locally. Continue north on foot if the steps are open.",
+          "mapQuery": "Ruru Bhairav Mandir Hanuman Ghat"
+        },
+        {
+          "id": "harishchandra-ghat",
+          "time": "4:30 PM",
+          "title": "Harishchandra Ghat",
+          "description": "Pass quietly on the way to Kedar Ghat.",
+          "mapQuery": "Harishchandra Ghat"
+        },
+        {
+          "id": "kedar-ghat",
+          "time": "5:00 PM",
+          "title": "Kedar Ghat",
+          "description": "Kedareshwar Mahadev darshan if time permits.",
+          "mapQuery": "Kedar Ghat"
+        },
+        {
+          "id": "collect-bags-at-assi",
+          "time": "Before departure",
+          "title": "Collect bags at Assi",
+          "description": "Check your ticket for the exact boarding point. Leave Assi at least 2 hours before departure, earlier for distant stops.",
+          "mapQuery": "Assi Ghat",
+          "showWhen": "returnDay"
+        },
+        {
+          "id": "one-more-night-at-assi",
+          "time": "7:30 PM",
+          "title": "One more night at Assi",
+          "description": "Dinner, rest and your regular sadhana.",
+          "mapQuery": "Assi Ghat",
+          "showWhen": "notReturnDay"
+        }
+      ],
+      "note": {
+        "whenReturnDay": "Return bus still to book. This plan assumes a late evening departure. Shorten the ghat walk if needed.",
+        "whenNotReturnDay": "Keep tomorrow morning free for Kapal Mochan."
+      }
+    },
+    {
+      "date": "2026-12-22",
+      "title": "One more day with Baba",
+      "subtitle": "Optional extra day. Pack before leaving Assi and arrange luggage storage.",
+      "items": [
+        {
+          "id": "laat-bhairav",
+          "time": "8:30 AM",
+          "title": "Laat Bhairav",
+          "description": "Visit Kapal Mochan Kund alongside the shrine.",
+          "mapQuery": "Lat Bhairav Temple Kapal Mochan"
+        },
+        {
+          "id": "mahamrityunjay-mahadev",
+          "time": "10:30 AM",
+          "title": "Mahamrityunjay Mahadev",
+          "description": "Optional stop in the old city.",
+          "mapQuery": "Mahamrityunjay Mandir Daranagar"
+        },
+        {
+          "id": "kaal-bhairav-mandir",
+          "time": "11:30 AM",
+          "title": "Kaal Bhairav Mandir",
+          "description": "Final darshan. Allow extra time for Tuesday crowds.",
+          "mapQuery": "Shri Kaal Bhairav Mandir Bhaironath"
+        },
+        {
+          "id": "lunch-free-time",
+          "time": "1:30 PM",
+          "title": "Lunch & free time",
+          "description": "Revisit your favourite spot or return to Assi.",
+          "mapQuery": "Assi Ghat"
+        },
+        {
+          "id": "collect-bags-at-assi",
+          "time": "Before departure",
+          "title": "Collect bags at Assi",
+          "description": "Check your ticket for the exact boarding point. Leave Assi at least 2 hours before departure, earlier for distant stops.",
+          "mapQuery": "Assi Ghat",
+          "showWhen": "returnDay"
+        }
+      ],
+      "note": {
+        "whenReturnDay": "Return bus still to book. This plan assumes a late evening departure. Shorten the ghat walk if needed."
+      }
+    }
+  ],
+  "published": true
+}
