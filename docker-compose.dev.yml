@@ -1,5 +1,7 @@
 # Local development: MongoDB only (no auth, bound to localhost).
 # Run the API and the web app with `npm run dev` in backend/ and frontend/.
+name: the-good-trip-dev
+
 services:
   mongo:
     image: mongo:8
