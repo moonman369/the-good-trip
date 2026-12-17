@@ -1,0 +1,53 @@
+# Production stack: mongo + backend + web (nginx serving the SPA and proxying /api).
+# Only the web container publishes a port, and only on 127.0.0.1. The host-level
+# nginx terminates TLS and proxies the subdomain to it (see deploy/nginx-host.conf.example).
+name: the-good-trip
+
+services:
+  mongo:
+    image: mongo:8
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:?set in .env}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:?set in .env}
+      MONGO_APP_USER: ${MONGO_APP_USER:?set in .env}
+      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?set in .env}
+      MONGO_DB: ${MONGO_DB:-the-good-trip}
+    volumes:
+      - mongo-data:/data/db
+      - ./deploy/mongo-init.js:/docker-entrypoint-initdb.d/10-app-user.js:ro
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "quit(db.adminCommand('ping').ok ? 0 : 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    # No published ports: only reachable from the backend on the compose network.
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      NODE_ENV: ${NODE_ENV:-production}
+      PORT: "4000"
+      MONGO_URL: ${MONGO_URL:?set in .env}
+      OWNER_PASSWORD_HASH: ${OWNER_PASSWORD_HASH:?set in .env}
+      SESSION_SECRET: ${SESSION_SECRET:?set in .env}
+      APP_ORIGIN: ${APP_ORIGIN:?set in .env}
+      SEED_ON_START: ${SEED_ON_START:-true}
+    # No published ports: nginx in the web container proxies /api/ to it.
+
+  web:
+    build: ./frontend
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:${WEB_PORT:-8080}:80"
+
+volumes:
+  mongo-data:

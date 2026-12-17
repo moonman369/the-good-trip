@@ -1,0 +1,18 @@
+# Local development: MongoDB only (no auth, bound to localhost).
+# Run the API and the web app with `npm run dev` in backend/ and frontend/.
+services:
+  mongo:
+    image: mongo:8
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:27017:27017"
+    volumes:
+      - tgt-dev-mongo:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "quit(db.adminCommand('ping').ok ? 0 : 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+
+volumes:
+  tgt-dev-mongo:

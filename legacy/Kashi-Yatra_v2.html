@@ -1,0 +1,309 @@
+<!doctype html><html lang="en" data-theme="dark"><head><meta charset=utf-8><meta name="color-scheme" content="dark light"><meta name=viewport content="width=device-width,initial-scale=1"><title>Kashi Yatra • December 2026</title>
+<style>
+:root{color-scheme:light;--bg:#faf6eb;--surface:#fffdf7;--ink:#30253b;--muted:#665a60;--edge:#d9cdbd;--warm:#f5e9d3;--accent:#9a401e;--link:#82371c;--pressed:#392545;--day:#a7411d;--done:#547266;--check:#397062;--error:#ab3023;--hero:#301e40;--onpressed:#fff}
+html[data-theme=dark]{color-scheme:dark;--bg:#090909;--surface:#151515;--ink:#f3eee5;--muted:#b9b3aa;--edge:#38342e;--warm:#211b12;--accent:#ffc17b;--link:#ffc17b;--pressed:#553919;--day:#a7411d;--done:#a1c4ae;--check:#81bc9d;--error:#ffad9f;--hero:#110e12;--onpressed:#fff}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--bg)}
+body{margin:auto;max-width:630px;background:var(--bg);color:var(--ink);font:15px/1.42 system-ui,sans-serif}
+header{background:var(--hero);color:#fff6df;position:relative;overflow:hidden;padding:24px 20px 24px}
+header svg{position:absolute;bottom:0;right:0;width:49%;max-height:100%;pointer-events:none}
+h1,h2{font:normal 38px Georgia;margin:5px 0;letter-spacing:-1px}
+h2{font-size:26px;margin:18px 0 3px}
+h3{margin:18px 0 8px;font-size:16px}
+small{font:bold 11px system-ui;letter-spacing:1.5px;color:#ffbf79}
+a{color:var(--link);font-weight:600}
+header a{color:#ffdfad;position:relative;font-size:14px}
+#theme{position:absolute;right:12px;top:10px;padding:5px 11px;min-height:40px;color:#fff6df;background:#17131de8;border:1px solid #d9a46c;z-index:1;font-size:13px}
+#return-options,main,footer,.panel{padding:0 16px}
+#return-options,nav,.row,.it-label,.bar{display:flex;align-items:center;gap:8px}
+#return-options{justify-content:space-between;padding-block:10px;font-size:14px}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--edge);border-radius:10px;min-height:44px;padding:6px 12px;cursor:pointer;touch-action:manipulation}
+button[aria-pressed=true],.primary{background:var(--pressed);color:var(--onpressed);border-color:transparent}
+button:disabled{opacity:.5;cursor:default}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+#app-nav{display:flex;gap:6px;padding:9px 16px;background:var(--bg);border-bottom:1px solid var(--edge);position:sticky;top:0;z-index:4}
+#app-nav button{flex:1;min-width:0;padding:6px 4px;font-size:13px;font-weight:700}
+#day-nav{position:sticky;top:63px;background:var(--bg);padding:5px 16px 10px;z-index:2;border-bottom:1px solid var(--edge)}
+#day-nav button{flex:1;padding:6px 0;font-weight:bold}
+#day-nav span{display:block;font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:1px}
+#day-nav button[aria-pressed=true]{background:var(--day)}
+p{margin:4px 0 12px;color:var(--muted);font-size:14px}
+.bar{font-size:12px;margin-bottom:6px}
+progress{flex:1;height:8px;accent-color:var(--accent);min-width:0}
+.row{border-bottom:1px solid var(--edge);padding:12px 0}
+.it-label{flex:1;cursor:pointer;min-height:44px;gap:11px}
+input[type=checkbox]{margin:0;width:22px;height:22px;flex:none;accent-color:var(--check)}
+time{display:block;font-weight:700;color:var(--accent);font-size:12px;letter-spacing:.5px}b{display:block;font-size:16px;overflow-wrap:anywhere}
+em{display:block;font-style:normal;color:var(--muted);font-size:13px;margin-top:3px}
+.row a{padding:12px 5px;font-size:13px;text-decoration:none;white-space:nowrap}
+input:checked+div b{text-decoration:line-through;color:var(--done)}
+aside{background:var(--warm);padding:12px;margin:15px 0;border-radius:10px;font-size:14px}
+footer{padding-bottom:22px}summary{cursor:pointer;font-weight:600;padding:12px 0}
+textarea,input:not([type=checkbox]),select{width:100%;min-width:0;font:16px system-ui;background:var(--surface);color:var(--ink);padding:10px;border:1px solid var(--edge);border-radius:8px;min-height:44px}
+textarea{resize:vertical}
+#save{padding:8px 16px 28px;font-size:12px;color:var(--muted);margin:0}
+#next{width:100%;margin-bottom:10px}
+.panel{padding-bottom:22px}
+.field{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;min-width:0;margin-bottom:12px}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.expense-summary{margin:14px 0 18px;padding:15px 16px;background:var(--warm);border:1px solid var(--edge);border-radius:12px}
+.expense-summary p{margin:0;color:var(--muted);font-size:12px}
+#trip-total{font:bold 30px/1.45 system-ui;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#expense-count{font-size:13px;color:var(--muted)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.actions .primary{flex:1;font-weight:700}
+.expense-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:12px 0;border-bottom:1px solid var(--edge);align-items:center}
+.expense-row .amount{font-weight:bold;font-variant-numeric:tabular-nums;text-align:right;overflow-wrap:anywhere}
+.expense-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:6px}
+.expense-actions button{font-size:13px;min-height:40px;padding:5px 12px}
+.expense-actions button:last-child{color:var(--error)}
+#filter-total{font-size:13px;color:var(--muted);margin:0 0 7px}
+#expense-status,#backup-status{min-height:1.3em;margin:10px 0;color:var(--done);font-size:13px;overflow-wrap:anywhere}
+.error{color:var(--error)!important}
+.backup-card{padding:14px 0;border-bottom:1px solid var(--edge)}
+.backup-card h3{margin:0 0 5px}
+.backup-card button{width:100%;margin:2px 0}
+#backup-file{margin:6px 0;font-size:14px}
+.breakdown{padding-top:6px}
+.breakdown div{display:flex;justify-content:space-between;gap:8px;padding:6px 0;color:var(--muted);font-size:13px;border-bottom:1px solid var(--edge)}
+@media(max-width:355px){h1{font-size:31px}button{padding-inline:8px}#theme{font-size:12px}#app-nav{padding-inline:10px}#return-options{padding-inline:10px}}
+</style></head><body>
+<header><svg viewBox="0 0 230 155" aria-hidden="true"><circle cx="142" cy="77" r="59" fill="#f39b54"/><path fill="#b45239" d="M42 125v-14h26V85h15v-9h14v24h10V66l10-24 10 24v29h13V79h23v46"/><path fill="#562845" d="M10 131h26v-6h16v-6h34V98h22v10h22V83h14Q147 61 162 39Q177 61 180 83h10V55h15V37h25v99H10"/><path stroke="#592940" stroke-width="2" fill="#ffcf81" d="M162 45V15l19 5-19 5"/><path fill="#271936" d="M68 134v-5h24v-6h22v-7h26V91h50V74h40v61z"/><path stroke="#feae65" d="M27 136H230M61 142h61m14 0h49m-95 6h42m23 0h62M105 73l5 3 6-5M74 49l6 3 6-5"/><path fill="#21172d" d="M24 126q24 6 48 0l-8 8H32z"/></svg>
+<button id="theme" type="button" aria-label="Switch to light mode">☀ Light</button><small>18–22 DEC 2026</small><h1>Kashi Yatra</h1><a href="https://www.google.com/maps/dir/?api=1&destination=Assi+Ghat+Varanasi" target="_blank">Back to Assi Ghat ↗</a></header>
+<nav id="app-nav" aria-label="App sections">
+<button data-view="itinerary" aria-pressed="true">Itinerary</button>
+<button data-view="expenses" aria-pressed="false">Expenses</button>
+<button data-view="backup" aria-pressed="false">Backup</button>
+</nav>
+<div id="itinerary-panel">
+<section id="return-options">Return evening<div><button id=r21>21 Dec</button> <button id=r22>22 Dec</button></div></section><nav id="day-nav" aria-label="Itinerary days"></nav><main></main>
+<footer><button id=next></button><details><summary>Bus, stay &amp; personal notes</summary><p>Outbound bus • Fri 18 Dec, 8 PM. Return unbooked. Add your pickup point, hotel and timings below.</p><textarea rows=4 aria-label="Trip notes" id="trip-notes" placeholder="My return bus, hotel landmark…"></textarea></details></footer>
+</div>
+<div class="panel" id="expenses-panel" hidden>
+<h2>Trip expenses</h2>
+<div class="expense-summary"><p>Total spent · INR</p><div id="trip-total" aria-live="polite">₹0.00</div><div id="expense-count">0 entries</div></div>
+<form id="expense-form">
+<label class="field" for="expense-name">Expense<input id="expense-name" type="text" maxlength="120" placeholder="e.g. Auto to Kaal Bhairav" required></label>
+<div class="fields">
+<label class="field" for="expense-amount">Amount (₹)<input id="expense-amount" type="number" inputmode="decimal" min="0.01" max="10000000" step="0.01" placeholder="0.00" required></label>
+<label class="field" for="expense-category">Category<select id="expense-category"><option>Travel</option><option>Stay</option><option>Food &amp; drink</option><option>Puja &amp; offerings</option><option>Shopping</option><option>Other</option></select></label>
+</div>
+<label class="field" for="expense-date">Date<input id="expense-date" type="date" required></label>
+<div class="actions"><button class="primary" id="expense-submit" type="submit">+ Add expense</button><button id="expense-cancel" type="button" hidden>Cancel edit</button></div>
+<p id="expense-status" role="status"></p>
+</form>
+<label class="field" for="expense-filter">View expenses<select id="expense-filter"><option value="all">All dates</option></select></label>
+<p id="filter-total" aria-live="polite"></p>
+<div id="expense-list"></div>
+<details class="breakdown"><summary>Spending by category</summary><div id="expense-breakdown"></div></details>
+</div>
+<div class="panel" id="backup-panel" hidden>
+<h2>Backup &amp; restore</h2>
+<p>Keep a copy of your progress before switching devices, updating this file, or clearing browser data.</p>
+<div class="backup-card"><h3>Export current state</h3><p>Downloads a JSON file containing your checkmarks, selected day, return date, theme, notes and expenses. Keep the file somewhere safe.</p><button type="button" id="export-backup" class="primary">↓ Download JSON backup</button></div>
+<div class="backup-card"><h3>Restore from JSON</h3><p>Choose a previously exported file. Review the confirmation before replacing your current saved state.</p><label class="field" for="backup-file">Select backup file<input type="file" id="backup-file" accept=".json,application/json"></label><button id="import-backup" type="button" disabled>Restore backup</button></div>
+<p id="backup-status" role="status"></p>
+</div>
+<p id="save" role="status">Saved in this browser. The itinerary works offline. Map links may need data. All times are in IST.</p>
+<script>
+const days={
+19:['Baba first, then the ghats','Fri 18 Dec · Board at 8 PM. On arrival, keep the stop at Assi brief. No other darshan before Baba.',[
+['9:30 AM','Arrive in Varanasi','Drop bags near Assi and freshen up. Arrange early access.','Assi Ghat'],
+['11:30 AM','Kaal Bhairav Mandir','Allow up to 2 hours for puja. If closed for bhog, eat nearby and return when it reopens.','Shri Kaal Bhairav Mandir Bhaironath'],
+['1:30 PM','Lunch & rest','Rest before the late night. Skip the next stop if delayed.'],
+['4:30 PM','Panchganga Ghat','Optional walk to Bindu Madhav. Check the public approach to Manikarnika before dark.','Panchganga Ghat'],
+['7:00 PM','Dinner & a break','Confirm a late ride back to Assi and arrange company.'],
+['10:00 PM','Manikarnika Ghat','Use an open public viewpoint only. Keep clear of rites and construction. No photos.','Manikarnika Ghat'],
+['11:00 PM','Bhairava sadhana','Quiet mental japa only where welcome. If unsure, return to your room near Assi.']
+],'Confirm access locally before heading out. If restricted, try again on the 20th with a companion.'],
+20:['Vishwanath & Maa Ganga','Head from Assi to Godowlia, then walk the old-city lanes. Keep the morning free for queues.',[
+['7:30 AM','Leave Assi after breakfast','Travel light for temple entry.','Godowlia Chowk'],
+['8:15 AM','Kashi Vishwanath','Allow around 2 hours for Jyotirlinga darshan.','Shri Kashi Vishwanath Temple'],
+['10:30 AM','Maa Annapurna Mandir','Keep this stop even if the queue runs long. Confirm reopening if needed.','Annapurna Devi Mandir Vishwanath Gali'],
+['11:30 AM','Vishalakshi Shaktipeeth','Walk towards Meer Ghat.','Vishalakshi Temple Meer Ghat'],
+['12:30 PM','Lunch & downtime','Rest near the river. Lalita Ghat and Nepali Mandir if time permits.','Lalita Ghat'],
+['4:30 PM','Dashashwamedh Ghat','Find a spot by 5 PM. Confirm the start on arrival.','Dashashwamedh Ghat'],
+['6:00 PM','Ganga Aarti','Stay for the full ceremony. Allow time for the crowd to clear.','Dashashwamedh Ghat'],
+['8:00 PM','Dinner near Assi','Return via Godowlia.','Assi Ghat'],
+['10:30 PM','Late-night japa','Use a permitted, well-lit spot with company or practise in your room.']
+],'If you missed Manikarnika, stay in the old city after Aarti for dinner and check access again before returning to Assi.'],
+21:['Assi & southern Kashi','Start close to home. If you need a slow morning, skip sunrise and go straight to Durga Kund.',[
+['6:15 AM','Assi Ghat sunrise','Optional boat ride if visibility and local conditions allow.','Assi Ghat'],
+['8:00 AM','Durga Kund Mandir','Breakfast, then darshan of Maa Durga.','Durga Mandir Durga Kund'],
+['9:15 AM','Sankat Mochan Hanuman','Skip optional extras if queues are long.','Sankat Mochan Hanuman Temple'],
+['10:45 AM','Batuk Bhairav Mandir','Allow time for darshan and japa.','Batuk Bhairav Mandir Kamachha'],
+['12:30 PM','Lunch & rest near Assi','Leave bags with your host if checking out.','Assi Ghat'],
+['3:30 PM','Ruru Bhairav · Hanuman Ghat','Check shrine hours locally. Continue north on foot if the steps are open.','Ruru Bhairav Mandir Hanuman Ghat'],
+['4:30 PM','Harishchandra Ghat','Pass quietly on the way to Kedar Ghat.','Harishchandra Ghat'],
+['5:00 PM','Kedar Ghat','Kedareshwar Mahadev darshan if time permits.','Kedar Ghat']
+],''],
+22:['One more day with Baba','Optional extra day. Pack before leaving Assi and arrange luggage storage.',[
+['8:30 AM','Laat Bhairav','Visit Kapal Mochan Kund alongside the shrine.','Lat Bhairav Temple Kapal Mochan'],
+['10:30 AM','Mahamrityunjay Mahadev','Optional stop in the old city.','Mahamrityunjay Mandir Daranagar'],
+['11:30 AM','Kaal Bhairav Mandir','Final darshan. Allow extra time for Tuesday crowds.','Shri Kaal Bhairav Mandir Bhaironath'],
+['1:30 PM','Lunch & free time','Revisit your favourite spot or return to Assi.','Assi Ghat']
+],'']
+};
+const $=s=>document.querySelector(s), key='kashi26';
+const categories=['Travel','Stay','Food & drink','Puja & offerings','Shopping','Other'];
+const defaults=()=>({end:21,day:19,done:{},notes:'',theme:'dark',expenses:[]});
+const validDate=d=>typeof d==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(d)&&!isNaN(Date.parse(d))&&new Date(d).toISOString().slice(0,10)===d;
+const goodExpense=e=>e&&typeof e==='object'&&typeof e.id==='string'&&e.id.length>0&&e.id.length<=100&&typeof e.name==='string'&&e.name.trim().length>0&&e.name.length<=120&&Number.isSafeInteger(e.paise)&&e.paise>0&&e.paise<=1000000000&&categories.includes(e.category)&&validDate(e.date);
+function normalize(raw, strict=false){
+  if(!raw||typeof raw!=='object'||Array.isArray(raw))throw Error('Invalid saved state.');
+  const next=defaults();
+  if(![21,22].includes(raw.end)||!Number.isInteger(raw.day)||raw.day<19||raw.day>raw.end){
+    if(strict)throw Error('Invalid itinerary day or return date.');
+  }else{next.end=raw.end;next.day=raw.day}
+  if(!raw.done||typeof raw.done!=='object'||Array.isArray(raw.done)){
+    if(strict)throw Error('Invalid itinerary checklist.');
+  }else{
+    if(strict&&Object.values(raw.done).some(v=>typeof v!=='boolean'))throw Error('Invalid checklist value.');
+    next.done=Object.fromEntries(Object.entries(raw.done).filter(([k,v])=>typeof v==='boolean'));
+  }
+  if(typeof raw.notes==='string')next.notes=raw.notes;
+  else if(strict&&raw.notes!==undefined)throw Error('Invalid trip notes.');
+  if(['light','dark'].includes(raw.theme))next.theme=raw.theme;
+  else if(strict&&raw.theme!==undefined)throw Error('Invalid theme.');
+  if(raw.expenses!==undefined){
+    if(!Array.isArray(raw.expenses)){if(strict)throw Error('Invalid expense list.')}
+    else{
+      const seen=new Set();
+      for(const e of raw.expenses){
+        if(!goodExpense(e)||seen.has(e.id)){if(strict)throw Error('Invalid or duplicate expense entry.');continue}
+        seen.add(e.id);next.expenses.push({id:e.id,name:e.name,paise:e.paise,category:e.category,date:e.date});
+      }
+    }
+  }
+  return next;
+}
+let state=defaults();
+try{const existing=localStorage.getItem(key);if(existing)state=normalize(JSON.parse(existing))}catch{}
+function save(){
+ try{localStorage.setItem(key,JSON.stringify(state));$('#save').textContent='Saved in this browser. The itinerary works offline. Map links may need data. All times are in IST.';$('#save').classList.remove('error');return true}
+ catch{$('#save').textContent='Browser storage unavailable. Export a JSON backup before closing this page.';$('#save').classList.add('error');return false}
+}
+function theme(){
+ document.documentElement.dataset.theme=state.theme;
+ $('#theme').textContent=state.theme==='dark'?'☀ Light':'☾ Dark';
+ $('#theme').setAttribute('aria-label',state.theme==='dark'?'Switch to light mode':'Switch to dark mode');
+}
+$('#theme').onclick=()=>{state.theme=state.theme==='dark'?'light':'dark';theme();save()};theme();
+let view='itinerary';
+function setView(next,scroll=true){
+ view=next;
+ for(const name of ['itinerary','expenses','backup']){
+   $('#'+name+'-panel').hidden=name!==next;
+   document.querySelector('[data-view="'+name+'"]').setAttribute('aria-pressed',String(name===next))
+ }
+ if(next==='expenses')renderExpenses();
+ if(scroll)window.scrollTo(0,0)
+}
+document.querySelectorAll('[data-view]').forEach(btn=>btn.onclick=()=>setView(btn.dataset.view));
+$('#trip-notes').value=state.notes;$('#trip-notes').oninput=e=>{state.notes=e.target.value;save()}
+function show(d){
+state.day=d;save();const end=state.end;
+for(let n of [21,22]){let btn=$('#r'+n);btn.setAttribute('aria-pressed',end===n);btn.onclick=()=>{state.end=n;show(Math.min(n,d))}}
+$('header small').textContent='18–'+end+' DEC 2026';
+$('#day-nav').innerHTML='';
+for(let i=19;i<=end;i++){let b=document.createElement('button');b.innerHTML='<span>'+['Sat','Sun','Mon','Tue'][i-19]+'</span>'+i+' Dec';b.setAttribute('aria-pressed',i===d);b.onclick=()=>show(i);$('#day-nav').append(b)}
+let [title,sub,items,note]=days[d];items=items.slice();
+if(d===end){items.push(['Before departure','Collect bags at Assi','Check your ticket for the exact boarding point. Leave Assi at least 2 hours before departure, earlier for distant stops.','Assi Ghat']);note='Return bus still to book. This plan assumes a late evening departure. Shorten the ghat walk if needed.'}
+else if(d===21){items.push(['7:30 PM','One more night at Assi','Dinner, rest and your regular sadhana.','Assi Ghat']);note='Keep tomorrow morning free for Kapal Mochan.'}
+$('main').innerHTML='<h2>'+title+'</h2><p>'+sub+'</p><div class=bar><progress></progress><span aria-live=polite></span></div>'+items.map(([t,name,desc,m])=>'<div class=row><label class=it-label><input type=checkbox><div><time>'+t+'</time><b>'+name+'</b><em>'+desc+'</em></div></label>'+(m?'<a target="_blank" rel="noopener" aria-label="Map for '+m+'" href="https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(m+', Varanasi, Uttar Pradesh')+'">Map ↗</a>':'')+'</div>').join('')+'<aside>'+note+'</aside>';
+function count(){let n=document.querySelectorAll('main input:checked').length;$('progress').max=items.length;$('progress').value=n;$('.bar span').textContent=n+' of '+items.length+' done'}
+document.querySelectorAll('main input[type=checkbox]').forEach((el,i)=>{let id=d+items[i][1];el.checked=!!state.done[id];el.onchange=()=>{state.done[id]=el.checked;save();count()}});count();
+$('#next').textContent=d===end?'Back to 19 Dec ↑':'Next day · '+(d+1)+' Dec →';$('#next').onclick=()=>show(d===end?19:d+1);if(view==='itinerary')window.scrollTo(0,0)}
+const money=n=>new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',minimumFractionDigits:2,maximumFractionDigits:2}).format(n/100);
+const dateLabel=s=>new Date(s+'T00:00:00').toLocaleDateString('en-IN',{day:'numeric',month:'short',year:'numeric'});
+const dateToday=()=>{let d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')};
+const total=entries=>entries.reduce((sum,e)=>sum+e.paise,0);
+const note=(selector,msg,error=false)=>{const el=$(selector);el.textContent=msg;el.classList.toggle('error',error)};
+const make=(tag,cls,content)=>{const el=document.createElement(tag);if(cls)el.className=cls;if(content!==undefined)el.textContent=content;return el};
+let editingId=null;
+function resetExpense(){
+ editingId=null;$('#expense-form').reset();$('#expense-date').value=dateToday();
+ $('#expense-submit').textContent='+ Add expense';$('#expense-cancel').hidden=true;
+}
+resetExpense();
+function editExpense(e){
+ editingId=e.id;$('#expense-name').value=e.name;$('#expense-amount').value=(e.paise/100).toFixed(2);
+ $('#expense-category').value=e.category;$('#expense-date').value=e.date;
+ $('#expense-submit').textContent='Save changes';$('#expense-cancel').hidden=false;
+ note('#expense-status','Editing '+e.name);$('#expense-name').focus();$('#expense-form').scrollIntoView({block:'center'})
+}
+$('#expense-cancel').onclick=()=>{resetExpense();note('#expense-status','Edit cancelled.')};
+$('#expense-form').onsubmit=event=>{
+ event.preventDefault();
+ const name=$('#expense-name').value.trim(),paise=Math.round(Number($('#expense-amount').value)*100),
+ category=$('#expense-category').value,date=$('#expense-date').value;
+ const id=editingId|| (globalThis.crypto?.randomUUID?.() || Date.now().toString(36)+'-'+Math.random().toString(36).slice(2));
+ const entry={id,name,paise,category,date};
+ if(!goodExpense(entry)){note('#expense-status','Enter a description, positive amount and valid date.',true);return}
+ if(editingId){const i=state.expenses.findIndex(e=>e.id===editingId);if(i<0){note('#expense-status','Entry no longer exists.',true);resetExpense();return}state.expenses[i]=entry}
+ else state.expenses.push(entry);
+ const wasEdit=!!editingId;
+ const saved=save();resetExpense();$('#expense-date').value=date;
+ // Show the newly added/edited entry even if the previous date filter differs.
+ if($('#expense-filter').value!=='all'&&$('#expense-filter').value!==date)$('#expense-filter').value='all';
+ renderExpenses();note('#expense-status',saved?(wasEdit?'Expense updated.':'Expense added.'):'Updated in memory. Export a backup to keep it.',!saved);
+};
+$('#expense-filter').onchange=()=>renderExpenses();
+function renderExpenses(){
+ const filter=$('#expense-filter'), current=filter.value||'all';
+ const dates=[...new Set(state.expenses.map(e=>e.date))].sort().reverse();
+ filter.replaceChildren(new Option('All dates','all'),...dates.map(d=>new Option(dateLabel(d),d)));
+ filter.value=dates.includes(current)?current:'all';
+ const entries=state.expenses.filter(e=>filter.value==='all'||e.date===filter.value).slice().reverse().sort((a,b)=>b.date.localeCompare(a.date));
+ $('#trip-total').textContent=money(total(state.expenses));
+ $('#expense-count').textContent=state.expenses.length+' '+(state.expenses.length===1?'entry':'entries');
+ $('#filter-total').textContent=(filter.value==='all'?'All dates':dateLabel(filter.value))+' · '+money(total(entries));
+ const list=$('#expense-list');list.replaceChildren();
+ if(!entries.length)list.append(make('p','','No expenses yet. Add your first one above.'));
+ entries.forEach(e=>{
+  const row=make('div','expense-row'), info=make('div');
+  info.append(make('b','',e.name),make('em','',e.category+' · '+dateLabel(e.date)));
+  const actions=make('div','expense-actions'),edit=make('button','','Edit'),del=make('button','','Delete');
+  edit.type=del.type='button';edit.setAttribute('aria-label','Edit '+e.name);del.setAttribute('aria-label','Delete '+e.name);
+  edit.onclick=()=>editExpense(e);
+  del.onclick=()=>{
+   if(!confirm('Delete "'+e.name+'" ('+money(e.paise)+')?'))return;
+   state.expenses=state.expenses.filter(x=>x.id!==e.id);if(editingId===e.id)resetExpense();
+   const saved=save();renderExpenses();note('#expense-status',saved?'Expense deleted.':'Deleted in memory. Export a backup to keep it.',!saved)
+  };
+  actions.append(edit,del);row.append(info,make('span','amount',money(e.paise)),actions);list.append(row)
+ });
+ const breakdown=$('#expense-breakdown');breakdown.replaceChildren();
+ categories.forEach(c=>{const sum=total(entries.filter(e=>e.category===c));if(sum>0){let row=make('div');row.append(make('span','',c),make('span','',money(sum)));breakdown.append(row)}});
+ if(!breakdown.children.length)breakdown.append(make('p','','No category totals yet.'));
+}
+$('#export-backup').onclick=()=>{
+ const now=new Date();
+ const payload={format:'kashi-yatra-backup',version:1,exportedAt:now.toISOString(),state};
+ const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'});
+ const url=URL.createObjectURL(blob), a=document.createElement('a');
+ a.href=url;a.download='Kashi-Yatra-backup-'+now.toISOString().replace(/[:.]/g,'-')+'.json';
+ document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1000);
+ note('#backup-status','Backup generated. Keep the downloaded JSON file safe.')
+};
+$('#backup-file').onchange=()=>{$('#import-backup').disabled=!$('#backup-file').files.length;note('#backup-status','')};
+$('#import-backup').onclick=async ()=>{
+ const file=$('#backup-file').files[0];if(!file)return;
+ $('#import-backup').disabled=true;
+ try{
+  const raw=JSON.parse(await file.text());
+  if(!raw||raw.format!=='kashi-yatra-backup'||raw.version!==1)throw Error('Choose a valid Kashi Yatra JSON backup (version 1).');
+  const restored=normalize(raw.state,true);
+  const done=Object.values(restored.done).filter(Boolean).length;
+  if(!confirm('Restore this backup?\n'+done+' completed activities, '+restored.expenses.length+' expenses ('+money(total(restored.expenses))+').\nThis replaces the current checklist, notes, theme, return date and expenses.')){note('#backup-status','Restore cancelled. Your current data is unchanged.');return}
+  state=restored;theme();$('#trip-notes').value=state.notes;resetExpense();
+  show(state.day);$('#expense-filter').value='all';renderExpenses();
+  const saved=save();
+  $('#backup-file').value='';$('#import-backup').disabled=true;
+  note('#backup-status',saved?'Backup restored. Your itinerary and expenses are ready.':'Backup restored in memory. Storage is unavailable, so keep your JSON backup.',!saved);
+ }catch(error){note('#backup-status','Could not restore. '+(error.message||'Invalid backup.')+' Your current data is unchanged.',true)}
+ finally{$('#import-backup').disabled=!$('#backup-file').files.length}
+};
+show(state.day);renderExpenses()
+</script></body></html>
