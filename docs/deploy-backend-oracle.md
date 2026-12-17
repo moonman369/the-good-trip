@@ -5,7 +5,7 @@ image (amd64 + arm64), pushes it to GHCR, then SSHes into the VM. There it copie
 directory and runs `docker compose pull && docker compose up -d`. The VM never builds and needs no clone of the repo.
 Its only file of your own is `.env`.
 
-Result: `https://api.example.com` → host nginx (TLS) → `127.0.0.1:4000` → the backend container → Atlas.
+Result: `https://api.example.com` → host nginx (TLS) → `127.0.0.1:8002` → the backend container (port 4000 inside) → Atlas.
 Replace `api.example.com` with your own subdomain throughout.
 
 ## 1. VM and network (once)
@@ -68,7 +68,7 @@ container to report healthy (API up and Atlas reachable) and fails otherwise. On
 ```sh
 cd ~/the-good-trip
 docker compose logs backend                 # "connected to MongoDB", "seed: …", "API listening on :4000"
-curl -s http://127.0.0.1:4000/api/health    # {"status":"ok","mongo":"up"}
+curl -s http://127.0.0.1:8002/api/health    # {"status":"ok","mongo":"up"}
 ```
 
 ## 7. nginx + HTTPS (once)
@@ -79,7 +79,7 @@ server {
   server_name api.example.com;
   client_max_body_size 300k;
   location / {
-    proxy_pass http://127.0.0.1:4000;
+    proxy_pass http://127.0.0.1:8002;
     proxy_set_header Host $host;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
     proxy_set_header X-Forwarded-Proto $scheme;

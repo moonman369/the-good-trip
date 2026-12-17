@@ -19,8 +19,9 @@ services:
       - 8.8.8.8
       - 1.1.1.1
     ports:
-      # Loopback only: host nginx terminates HTTPS and proxies to it.
-      - "127.0.0.1:4000:4000"
+      # Loopback only: host nginx terminates HTTPS and proxies to it. Host port 8002 keeps clear of the
+      # other services on the VM (8000, 8001, 8081); override with TGT_HOST_PORT in .env. The container listens on 4000.
+      - "127.0.0.1:${TGT_HOST_PORT:-8002}:4000"
     restart: unless-stopped
     logging:
       driver: json-file
