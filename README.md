@@ -4,10 +4,11 @@ A small, offline-first portal for personal trips. Today it holds one trip, **Kas
 (18–22 Dec 2026). Each further trip is a JSON file; the app code doesn't change.
 
 ```
-frontend/   Vite + React + TypeScript SPA (PWA), Dockerfile, nginx.conf
-backend/    Express + TypeScript API, MongoDB, seed/ (trip JSON files)
+frontend/   Vite + React + TypeScript SPA (PWA), vercel.json
+backend/    Express + TypeScript API, MongoDB, seed/ (trip JSON files), Dockerfile
 legacy/     Kashi-Yatra_v2.html — the original single-file app, unchanged. It is the fallback.
-deploy/     host nginx example, Mongo init script, Mongo backup script
+.github/    deploy-backend.yml: test, build, push to GHCR, deploy to the Oracle VM
+docs/       deploy guides (backend on Oracle, frontend on Vercel)
 ```
 
 **Pages:** `/` is a public landing page and `/login` is sign-in (username + password). After that come `/trips` (My trips) and
@@ -151,19 +152,15 @@ itinerary. They can pick up the new plan with **Backup → Reset itinerary to or
 
 ## Deploy
 
-**Recommended: backend on Oracle Cloud, frontend on Vercel, data in MongoDB Atlas.**
+**Backend on Oracle Cloud, frontend on Vercel, data in MongoDB Atlas.**
 - Backend: [docs/deploy-backend-oracle.md](docs/deploy-backend-oracle.md). Docker container behind host nginx + certbot at `https://api.example.com`.
 - Frontend: [docs/deploy-frontend-vercel.md](docs/deploy-frontend-vercel.md). Root Directory `frontend`, `VITE_API_URL=https://api.example.com`.
 - The two connect through `VITE_API_URL` (frontend, set at build time) and `CORS_ORIGIN` (backend, the Vercel URL).
 
-**Alternative: everything on one server.** `docker-compose.yml` runs mongo + backend + web (nginx serving the app and
-proxying `/api`) on `127.0.0.1:${WEB_PORT:-8080}`, with every setting read from `backend/.env`. Fill in the
-"all-in-one" section of `backend/.env.example` and leave `CORS_ORIGIN` empty. Then run `docker compose up -d --build`
-and point host nginx at it with `deploy/nginx-host.conf.example` + certbot. On the first start of an empty volume,
-`deploy/mongo-init.js` creates a least-privilege app user. `./deploy/backup-mongo.sh` dumps that database (cron example inside).
-
-All base images (`node:22-alpine`, `nginx:alpine`, `mongo:8`) are multi-arch, so ARM64 Oracle VMs work. The service
-worker picks up new versions on the next visit (`index.html`, `sw.js` and the manifest are served with `no-cache`).
+The backend deploys automatically. On a push to `main` that touches `backend/`, GitHub Actions tests it, builds a multi-arch
+image (amd64 + arm64) and pushes it to GHCR. It then runs `docker-compose.yml` (backend only) on the VM. The VM's secrets
+live in `.env` in its deploy directory. The workflow's own settings (`VM_HOST`, `VM_USER`, `VM_SSH_KEY`, `VM_APP_DIR`)
+are GitHub repository secrets. Vercel builds the frontend on every push.
 
 ---
 

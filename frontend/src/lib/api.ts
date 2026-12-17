@@ -1,5 +1,5 @@
 const TOKEN_KEY = "tgt:token";
-/** Where the API lives. Empty = same domain (dev proxy, Docker nginx). Set at build time for Vercel. */
+/** Where the API lives. Empty = same domain (Vite dev proxy). Set at build time for Vercel. */
 const API_URL = (import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "");
 
 export function getToken(): string | null {

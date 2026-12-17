@@ -10,10 +10,9 @@ Do this after the backend is live at `https://api.example.com` (see `deploy-back
 4. **Environment Variables:** add `VITE_API_URL` = `https://api.example.com` (no trailing slash) for Production
    (and Preview if you use it).
 5. **Deploy**. Note the URL, e.g. `https://your-app.vercel.app`.
-6. On the Oracle VM, put that exact URL in `CORS_ORIGIN` in `backend/.env` and restart the backend:
+6. On the Oracle VM, put that exact URL in `CORS_ORIGIN` in the deploy directory's `.env`, then restart the backend:
    ```sh
-   docker rm -f tgt-backend
-   docker run -d --name tgt-backend --restart unless-stopped --env-file backend/.env -p 127.0.0.1:4000:4000 tgt-backend
+   cd ~/the-good-trip && docker compose up -d --force-recreate
    ```
 7. Open the site → **Sign in** → My trips → Kashi Yatra. Open the trip once while online, so it works offline afterwards.
 
