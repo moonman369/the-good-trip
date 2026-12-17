@@ -81,21 +81,21 @@ The Kashi page looks and behaves like `legacy/Kashi-Yatra_v2.html`, with these d
 
 Needs Node 22+ and Docker.
 
-Create `backend/.env` (gitignored; loaded automatically outside production). Keep it short; don't copy the
-Docker-only root `.env` into it:
+Each app has its own env example: `backend/.env.example` and `frontend/.env.example`.
 
-```env
-OWNER_USERNAME=owner
-OWNER_PASSWORD=dev-password
-JWT_SECRET=dev-only-secret-at-least-32-characters-long
-# Optional. Without it the API uses the dev container: mongodb://127.0.0.1:27017/the-good-trip
-# MONGO_URL=mongodb+srv://<user>:<url-encoded-password>@<cluster>.mongodb.net/?retryWrites=true&w=majority
-# MONGO_DB=the-good-trip
-# If Atlas fails with "querySrv ECONNREFUSED":
-# MONGO_DNS_SERVERS=8.8.8.8,1.1.1.1
+```sh
+cp backend/.env.example backend/.env    # loaded automatically outside production
 ```
 
-The line must read `MONGO_URL=mongodb…` with a single `=`. Node doesn't expand `${...}` here, so write the full URL.
+For local dev, edit `backend/.env`:
+- Remove `NODE_ENV=production`.
+- Set `OWNER_USERNAME`, `OWNER_PASSWORD`, and a `JWT_SECRET` of 32+ characters.
+- Either leave `MONGO_URL` empty (it then uses the dev container) or paste your Atlas URL. The line must read
+  `MONGO_URL=mongodb…` with a single `=`.
+- Set `CORS_ORIGIN` to empty, because the Vite proxy makes the API same-origin.
+- If Atlas fails with `querySrv ECONNREFUSED`, set `MONGO_DNS_SERVERS=8.8.8.8,1.1.1.1`.
+
+The frontend needs no env file locally. `VITE_API_URL` stays empty, so `/api` goes through the Vite proxy.
 
 ```sh
 docker compose -f docker-compose.dev.yml up -d      # local MongoDB on 127.0.0.1:27017 (skip if you use Atlas)
@@ -149,57 +149,21 @@ itinerary. They can pick up the new plan with **Backup → Reset itinerary to or
 
 ---
 
-## Deploy (Oracle Cloud VM, ARM64 or x86)
+## Deploy
 
-All base images (`node:22-alpine`, `nginx:alpine`, `mongo:8`) are multi-arch. The stack binds only
-to `127.0.0.1:${WEB_PORT}`. Your existing host nginx terminates TLS and routes the subdomain to it.
+**Recommended: backend on Oracle Cloud, frontend on Vercel, data in MongoDB Atlas.**
+- Backend: [docs/deploy-backend-oracle.md](docs/deploy-backend-oracle.md). Docker container behind host nginx + certbot at `https://api.example.com`.
+- Frontend: [docs/deploy-frontend-vercel.md](docs/deploy-frontend-vercel.md). Root Directory `frontend`, `VITE_API_URL=https://api.example.com`.
+- The two connect through `VITE_API_URL` (frontend, set at build time) and `CORS_ORIGIN` (backend, the Vercel URL).
 
-```sh
-# on the VM (Docker + compose plugin installed)
-git clone <repo-url> /opt/the-good-trip && cd /opt/the-good-trip
-cp .env.example .env
-openssl rand -hex 32     # use for JWT_SECRET (must be 32+ characters)
-openssl rand -hex 16     # use for MONGO_INITDB_ROOT_PASSWORD and MONGO_APP_PASSWORD (one each)
-nano .env                # set those, plus OWNER_USERNAME and OWNER_PASSWORD (single-quote values containing $)
-docker compose up -d --build
-docker compose ps        # mongo + backend healthy, web on 127.0.0.1:8080
-curl -s http://127.0.0.1:8080/api/health
-```
+**Alternative: everything on one server.** `docker-compose.yml` runs mongo + backend + web (nginx serving the app and
+proxying `/api`) on `127.0.0.1:${WEB_PORT:-8080}`, with every setting read from `backend/.env`. Fill in the
+"all-in-one" section of `backend/.env.example` and leave `CORS_ORIGIN` empty. Then run `docker compose up -d --build`
+and point host nginx at it with `deploy/nginx-host.conf.example` + certbot. On the first start of an empty volume,
+`deploy/mongo-init.js` creates a least-privilege app user. `./deploy/backup-mongo.sh` dumps that database (cron example inside).
 
-On the first start of an empty volume, `deploy/mongo-init.js` creates the app user (readWrite on
-`MONGO_DB` only). If you change those credentials later, change them in Mongo too, or start with a fresh
-volume (`docker compose down -v` **deletes all data**).
-
-Host nginx + certificate:
-
-```sh
-sudo cp deploy/nginx-host.conf.example /etc/nginx/sites-available/trips.example.com   # edit the domain
-sudo ln -s /etc/nginx/sites-available/trips.example.com /etc/nginx/sites-enabled/
-sudo nginx -t && sudo systemctl reload nginx
-sudo certbot --nginx -d trips.example.com
-```
-
-Build ARM images on another machine (optional):
-
-```sh
-docker buildx build --platform linux/arm64 -t the-good-trip-backend ./backend
-docker buildx build --platform linux/arm64 -t the-good-trip-web ./frontend
-```
-
-Update: `git pull && docker compose up -d --build`. The service worker picks up the new version on
-the next visit (`index.html`, `sw.js` and the manifest are served with `no-cache`).
-
-### Database backups
-
-Your synced checklists, notes and expenses live in Mongo, so back it up:
-
-```sh
-./deploy/backup-mongo.sh            # writes backups/tgt-YYYY-MM-DD-HHMM.archive.gz, keeps the newest 30
-# cron, daily at 03:15:
-15 3 * * * cd /opt/the-good-trip && ./deploy/backup-mongo.sh >> backups/backup.log 2>&1
-```
-
-The restore command is in the script's header. The in-app **Backup → Download JSON backup** is a second, per-device safety net.
+All base images (`node:22-alpine`, `nginx:alpine`, `mongo:8`) are multi-arch, so ARM64 Oracle VMs work. The service
+worker picks up new versions on the next visit (`index.html`, `sw.js` and the manifest are served with `no-cache`).
 
 ---
 

@@ -10,13 +10,15 @@ export type Config = MongoConfig & {
   ownerPassword: string;
   jwtSecret: string;
   seedOnStart: boolean;
+  /** Browser origins allowed to call the API from another domain (e.g. the Vercel frontend). */
+  corsOrigins: string[];
 };
 
 /** Mongo settings only (enough for `npm run seed`). */
 export function loadMongoConfig(env: NodeJS.ProcessEnv = process.env): MongoConfig {
-  const mongoUrl = env.MONGO_URL ?? (env.NODE_ENV === "production" ? "" : "mongodb://127.0.0.1:27017/the-good-trip");
+  const mongoUrl = env.MONGO_URL || (env.NODE_ENV === "production" ? "" : "mongodb://127.0.0.1:27017/the-good-trip");
   if (!mongoUrl) throw new Error("MONGO_URL must be set");
-  return { mongoUrl, mongoDb: env.MONGO_DB ?? "the-good-trip" };
+  return { mongoUrl, mongoDb: env.MONGO_DB || "the-good-trip" };
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -28,10 +30,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
 
   return {
     ...loadMongoConfig(env),
-    port: Number(env.PORT ?? 4000),
+    port: Number(env.PORT || 4000),
     ownerUsername,
     ownerPassword,
     jwtSecret,
     seedOnStart: env.SEED_ON_START === "true",
+    corsOrigins: (env.CORS_ORIGIN ?? "").split(",").map((o) => o.trim().replace(/\/+$/, "")).filter(Boolean),
   };
 }

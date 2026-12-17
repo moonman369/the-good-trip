@@ -12,9 +12,9 @@ set -eu
 
 cd "$(dirname "$0")/.."
 
-# Read single values from .env without sourcing it.
+# Read single values from backend/.env without sourcing it.
 env_value() {
-  grep -E "^$1=" .env | tail -n 1 | cut -d= -f2- | sed -e "s/^['\"]//" -e "s/['\"]\$//"
+  grep -E "^$1=" backend/.env | tail -n 1 | cut -d= -f2- | sed -e "s/^['\"]//" -e "s/['\"]\$//"
 }
 
 DB="$(env_value MONGO_DB)"

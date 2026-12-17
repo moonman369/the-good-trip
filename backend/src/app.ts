@@ -32,7 +32,22 @@ export function createApp(db: Db, config: Config) {
   const app = express();
   app.set("trust proxy", 1); // nginx sits in front
   app.disable("x-powered-by");
-  app.use(helmet());
+  app.use(helmet({ crossOriginResourcePolicy: { policy: "cross-origin" } }));
+  // CORS for a frontend on another domain. Auth is a Bearer header (no cookies), so no credentials mode is needed.
+  app.use("/api", (req, res, next) => {
+    const origin = req.get("origin");
+    if (origin && config.corsOrigins.includes(origin)) {
+      res.set({
+        "Access-Control-Allow-Origin": origin,
+        "Access-Control-Allow-Headers": "authorization, content-type",
+        "Access-Control-Allow-Methods": "GET, PUT, POST",
+        "Access-Control-Max-Age": "600",
+      });
+    }
+    res.vary("Origin");
+    if (req.method === "OPTIONS") return void res.sendStatus(204);
+    next();
+  });
   app.use(express.json({ limit: "256kb" }));
   app.use("/api", (_req, res, next) => {
     res.set("Cache-Control", "no-cache");

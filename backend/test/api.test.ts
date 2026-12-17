@@ -18,6 +18,7 @@ const config: Config = {
   ownerPassword: "correct horse",
   jwtSecret: "test-secret-test-secret-test-secret-1234",
   seedOnStart: false,
+  corsOrigins: ["https://trips.example.com"],
 };
 
 let client: MongoClient;
@@ -103,6 +104,17 @@ describe("auth", () => {
       expect((await call(method, path, body)).status, `${method} ${path}`).toBe(401);
       expect((await call(method, path, body, "not-a-token")).status, `${method} ${path} bad token`).toBe(401);
     }
+  });
+});
+
+describe("cors", () => {
+  it("allows only the configured frontend origin", async () => {
+    const pre = await fetch(base + "/trips", { method: "OPTIONS", headers: { origin: "https://trips.example.com" } });
+    expect(pre.status).toBe(204);
+    expect(pre.headers.get("access-control-allow-origin")).toBe("https://trips.example.com");
+    expect(pre.headers.get("access-control-allow-headers")).toContain("authorization");
+    const other = await fetch(base + "/health", { headers: { origin: "https://evil.example" } });
+    expect(other.headers.get("access-control-allow-origin")).toBeNull();
   });
 });
 

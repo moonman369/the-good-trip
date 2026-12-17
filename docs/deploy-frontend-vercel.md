@@ -1,0 +1,28 @@
+# Deploy the frontend on Vercel
+
+Do this after the backend is live at `https://api.example.com` (see `deploy-backend-oracle.md`).
+`frontend/vercel.json` already sets the build (`vite build` → `dist`), the SPA fallback and the cache headers.
+
+## Steps
+1. Push the repo to GitHub, GitLab or Bitbucket.
+2. Vercel → **Add New… → Project** → import the repo.
+3. **Root Directory:** `frontend`. Leave Framework (Vite) and the build settings as detected.
+4. **Environment Variables:** add `VITE_API_URL` = `https://api.example.com` (no trailing slash) for Production
+   (and Preview if you use it).
+5. **Deploy**. Note the URL, e.g. `https://your-app.vercel.app`.
+6. On the Oracle VM, put that exact URL in `CORS_ORIGIN` in `backend/.env` and restart the backend:
+   ```sh
+   docker rm -f tgt-backend
+   docker run -d --name tgt-backend --restart unless-stopped --env-file backend/.env -p 127.0.0.1:4000:4000 tgt-backend
+   ```
+7. Open the site → **Sign in** → My trips → Kashi Yatra. Open the trip once while online, so it works offline afterwards.
+
+## Custom domain (optional)
+1. Vercel → Project → **Settings → Domains** → add `trips.example.com` and create the DNS record Vercel shows you.
+2. Add it to the backend: `CORS_ORIGIN=https://your-app.vercel.app,https://trips.example.com`, then restart (step 6).
+
+## Notes
+- `VITE_API_URL` is baked in at build time. After changing it, **Redeploy** in Vercel.
+- Preview deployments get their own URLs. Add one to `CORS_ORIGIN` if you want it to talk to the API.
+- "Failed to fetch" or a CORS error in the browser console means `CORS_ORIGIN` doesn't exactly match the site's origin
+  (`https://`, no trailing slash), or the API isn't reachable over HTTPS.

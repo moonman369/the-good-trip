@@ -1,18 +1,16 @@
-# Production stack: mongo + backend + web (nginx serving the SPA and proxying /api).
-# Only the web container publishes a port, and only on 127.0.0.1. The host-level
-# nginx terminates TLS and proxies the subdomain to it (see deploy/nginx-host.conf.example).
+# Optional all-in-one stack on one server: mongo + backend + web (nginx serving the SPA and proxying /api).
+# For the usual split (backend on Oracle + Atlas, frontend on Vercel) see docs/deploy-backend-oracle.md
+# and docs/deploy-frontend-vercel.md instead.
+# All settings come from backend/.env (see backend/.env.example, including its "all-in-one" section).
+# Only the web container publishes a port, and only on 127.0.0.1 (WEB_PORT, default 8080).
 name: the-good-trip
 
 services:
   mongo:
     image: mongo:8
     restart: unless-stopped
-    environment:
-      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:?set in .env}
-      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:?set in .env}
-      MONGO_APP_USER: ${MONGO_APP_USER:?set in .env}
-      MONGO_APP_PASSWORD: ${MONGO_APP_PASSWORD:?set in .env}
-      MONGO_DB: ${MONGO_DB:-the-good-trip}
+    # Needs MONGO_INITDB_ROOT_USERNAME/PASSWORD, MONGO_APP_USER/PASSWORD and MONGO_DB from backend/.env.
+    env_file: ./backend/.env
     volumes:
       - mongo-data:/data/db
       - ./deploy/mongo-init.js:/docker-entrypoint-initdb.d/10-app-user.js:ro
@@ -30,14 +28,10 @@ services:
     depends_on:
       mongo:
         condition: service_healthy
+    env_file: ./backend/.env
     environment:
-      NODE_ENV: ${NODE_ENV:-production}
+      NODE_ENV: production
       PORT: "4000"
-      MONGO_URL: ${MONGO_URL:?set in .env}
-      OWNER_USERNAME: ${OWNER_USERNAME:?set in .env}
-      OWNER_PASSWORD: ${OWNER_PASSWORD:?set in .env}
-      JWT_SECRET: ${JWT_SECRET:?set in .env}
-      SEED_ON_START: ${SEED_ON_START:-true}
     # No published ports: nginx in the web container proxies /api/ to it.
 
   web:

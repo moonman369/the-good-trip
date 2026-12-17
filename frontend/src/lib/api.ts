@@ -1,4 +1,6 @@
 const TOKEN_KEY = "tgt:token";
+/** Where the API lives. Empty = same domain (dev proxy, Docker nginx). Set at build time for Vercel. */
+const API_URL = (import.meta.env.VITE_API_URL ?? "").replace(/\/+$/, "");
 
 export function getToken(): string | null {
   try {
@@ -38,7 +40,7 @@ export async function api<T>(path: string, init: { method?: string; body?: unkno
   if (token) headers.authorization = `Bearer ${token}`;
   if (init.body !== undefined) headers["content-type"] = "application/json";
 
-  const res = await fetch(path, {
+  const res = await fetch(API_URL + path, {
     method: init.method ?? "GET",
     headers,
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
