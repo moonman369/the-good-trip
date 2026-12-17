@@ -1,14 +1,13 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { ThemeToggle } from "../components/ThemeToggle";
-import { ApiError } from "../lib/api";
-import { login } from "../lib/app-state";
+import { api, ApiError, setToken } from "../lib/api";
 
 export function LoginPage() {
   const navigate = useNavigate();
-  const from = (useLocation().state as { from?: string } | null)?.from ?? "/";
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
-  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -18,15 +17,15 @@ export function LoginPage() {
   async function submit(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
-    setMessage("");
+    setError("");
     try {
-      await login(password);
-      navigate(from, { replace: true });
+      const { token } = await api<{ token: string }>("/api/auth/login", { method: "POST", body: { username, password } });
+      setToken(token);
+      navigate("/trips", { replace: true });
     } catch (e) {
-      if (!(e instanceof ApiError)) setMessage("You're offline. Signing in needs a connection.");
-      else if (e.status === 401) setMessage("Wrong password.");
-      else if (e.status === 429) setMessage("Too many attempts. Try again later.");
-      else setMessage("Couldn't sign in right now.");
+      if (!(e instanceof ApiError)) setError("You're offline. Signing in needs a connection.");
+      else if (e.status === 429) setError("Too many attempts. Try again later.");
+      else setError("Invalid username or password");
     } finally {
       setBusy(false);
     }
@@ -36,11 +35,17 @@ export function LoginPage() {
     <>
       <header>
         <ThemeToggle />
-        <Link to="/">← All trips</Link>
+        <Link className="all-trips" to="/">
+          ← Home
+        </Link>
         <h1>Sign in</h1>
       </header>
       <form className="panel" onSubmit={submit}>
-        <p>Signing in syncs your trips between devices. Everything works without it; your data stays on this device.</p>
+        <p>Your trips, checklists and expenses are saved to your account and work offline once opened.</p>
+        <label className="field" htmlFor="username">
+          Username
+          <input id="username" autoComplete="username" required value={username} onChange={(e) => setUsername(e.target.value)} />
+        </label>
         <label className="field" htmlFor="password">
           Password
           <input
@@ -57,8 +62,8 @@ export function LoginPage() {
             Sign in
           </button>
         </div>
-        <p role="status" className={message ? "status error" : "status"}>
-          {message}
+        <p role="status" className="status error">
+          {error}
         </p>
       </form>
     </>

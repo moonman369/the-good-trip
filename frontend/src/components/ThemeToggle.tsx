@@ -1,4 +1,4 @@
-import { setTheme, useTheme } from "../lib/app-state";
+import { setTheme, useTheme } from "../lib/theme";
 
 export function ThemeToggle() {
   const theme = useTheme();

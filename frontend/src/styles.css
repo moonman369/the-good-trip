@@ -75,7 +75,7 @@ textarea{resize:vertical}
 header .all-trips{display:flex;width:fit-content;align-items:center;min-height:40px;margin:-14px 0 4px;text-decoration:none}
 header .tagline{color:#e9dcc6;max-width:60%;position:relative}
 header .header-link{position:relative;color:#ffdfad;font-weight:600;font-size:14px;border:0;padding:0;text-decoration:underline;min-height:44px}
-#save a{font-weight:600}
+
 
 /* Editable spots */
 .row{flex-wrap:wrap}
@@ -99,3 +99,9 @@ header .header-link{position:relative;color:#ffdfad;font-weight:600;font-size:14
 .chip{align-self:flex-start;margin-top:4px;padding:2px 9px;border-radius:99px;background:var(--warm);border:1px solid var(--edge);font-size:12px;font-weight:700}
 .home-error{display:flex;align-items:center;gap:10px;justify-content:space-between}
 .home-error p{margin:0}
+
+/* Landing */
+header.landing{padding-bottom:44px}
+.features{list-style:none;margin:18px 0 20px;padding:0;display:grid;gap:10px}
+.features li{padding:12px 14px;background:var(--warm);border:1px solid var(--edge);border-radius:12px}
+a.button{display:flex;align-items:center;justify-content:center;min-height:44px;padding:6px 12px;border-radius:10px;font-weight:700;text-decoration:none}

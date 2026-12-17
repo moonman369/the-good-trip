@@ -1,11 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "./api";
-import { sessionExpired } from "./app-state";
-import { normalizeState, defaultState } from "./state";
+import { defaultState, normalizeState } from "./state";
 import { readJson, writeJson } from "./storage";
 import type { Trip, TripState } from "./types";
 
-/** What is kept in localStorage under tgt:state:<slug>. Local is the source of truth. */
+/** What is kept in localStorage under tgt:state:<slug>. It's saved here first, then synced. */
 type Saved = { state: TripState; dirty: boolean; syncedAt?: string };
 
 export type SyncStatus = "idle" | "offline" | "failed";
@@ -18,7 +17,7 @@ function load(key: string, trip: Trip): Saved {
   return { state: defaultState(trip), dirty: false };
 }
 
-export function useTripState(trip: Trip, signedIn: boolean) {
+export function useTripState(trip: Trip) {
   const key = `tgt:state:${trip.slug}`;
   const [saved, setSaved] = useState(() => load(key, trip));
   const [storageOk, setStorageOk] = useState(() => writeJson(key, saved));
@@ -43,21 +42,22 @@ export function useTripState(trip: Trip, signedIn: boolean) {
     [commit],
   );
 
-  const handleError = useCallback((e: unknown) => {
-    if (e instanceof ApiError && e.status === 401) sessionExpired();
-    else setSync(e instanceof ApiError ? "failed" : "offline");
-  }, []);
+  /** Replace local state with a copy the server already holds (nothing left to sync). */
+  const adopt = useCallback(
+    (remote: unknown) => commit({ state: normalizeState(remote, trip), dirty: false, syncedAt: new Date().toISOString() }),
+    [commit, trip],
+  );
+
+  // 401 is handled in api() (sign out + /login). ApiError = server refused; anything else = offline.
+  const handleError = useCallback((e: unknown) => setSync(e instanceof ApiError ? "failed" : "offline"), []);
 
   // The server copy is newer than ours. Only ask when we'd lose unsynced local changes.
   const takeNewer = useCallback(
     (remote: unknown) => {
-      if (!ref.current.dirty || window.confirm("Use the newer data from the server?")) {
-        commit({ state: normalizeState(remote, trip), dirty: false, syncedAt: new Date().toISOString() });
-      } else {
-        update((s) => s); // keep ours: a fresh updatedAt makes it the newest copy, so the next push wins
-      }
+      if (!ref.current.dirty || window.confirm("Use the newer data from the server?")) adopt(remote);
+      else update((s) => s); // keep ours: a fresh updatedAt makes it the newest copy, so the next push wins
     },
-    [commit, update, trip],
+    [adopt, update],
   );
 
   const push = useCallback(async () => {
@@ -72,9 +72,8 @@ export function useTripState(trip: Trip, signedIn: boolean) {
     }
   }, [trip.slug, commit, takeNewer, handleError]);
 
-  // On open (and after signing in): fetch the server copy once.
+  // On open: fetch the server copy once (a new device loads its data from here).
   useEffect(() => {
-    if (!signedIn) return;
     let cancelled = false;
     api<{ state: TripState }>(`/api/trips/${trip.slug}/state`)
       .then(({ state: remote }) => {
@@ -90,21 +89,21 @@ export function useTripState(trip: Trip, signedIn: boolean) {
     return () => {
       cancelled = true;
     };
-  }, [signedIn, trip.slug, commit, takeNewer, handleError]);
+  }, [trip.slug, commit, takeNewer, handleError]);
 
   // One debounced PUT ~1.5 s after the last change.
   useEffect(() => {
-    if (!signedIn || !saved.dirty) return;
+    if (!saved.dirty) return;
     const timer = setTimeout(push, 1500);
     return () => clearTimeout(timer);
-  }, [signedIn, saved, push]);
+  }, [saved, push]);
 
   // Coming back online: try again.
   useEffect(() => {
-    const onOnline = () => signedIn && ref.current.dirty && push();
+    const onOnline = () => ref.current.dirty && push();
     window.addEventListener("online", onOnline);
     return () => window.removeEventListener("online", onOnline);
-  }, [signedIn, push]);
+  }, [push]);
 
-  return { state: saved.state, dirty: saved.dirty, syncedAt: saved.syncedAt, storageOk, sync, update };
+  return { state: saved.state, dirty: saved.dirty, syncedAt: saved.syncedAt, storageOk, sync, update, adopt };
 }

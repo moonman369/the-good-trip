@@ -1,3 +1,24 @@
+const TOKEN_KEY = "tgt:token";
+
+export function getToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setToken(token: string) {
+  localStorage.setItem(TOKEN_KEY, token);
+}
+
+/** Signing out is just forgetting the token. Trip data stays on the device. */
+export function clearToken() {
+  try {
+    localStorage.removeItem(TOKEN_KEY);
+  } catch {}
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,
@@ -7,15 +28,26 @@ export class ApiError extends Error {
   }
 }
 
-/** fetch + JSON. Throws ApiError for HTTP errors and TypeError when the network is down. */
+/**
+ * fetch + JSON with the Bearer token. Throws ApiError for HTTP errors and TypeError when the network is down.
+ * A 401 (token missing, expired or invalid) signs out and goes to /login. Being offline never does.
+ */
 export async function api<T>(path: string, init: { method?: string; body?: unknown } = {}): Promise<T> {
+  const token = getToken();
+  const headers: Record<string, string> = {};
+  if (token) headers.authorization = `Bearer ${token}`;
+  if (init.body !== undefined) headers["content-type"] = "application/json";
+
   const res = await fetch(path, {
     method: init.method ?? "GET",
-    credentials: "same-origin",
-    headers: init.body === undefined ? {} : { "content-type": "application/json" },
+    headers,
     body: init.body === undefined ? undefined : JSON.stringify(init.body),
   });
   const body = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  if (res.status === 401 && path !== "/api/auth/login") {
+    clearToken();
+    window.location.assign("/login");
+  }
   if (!res.ok) throw new ApiError(res.status, body);
   return body as T;
 }

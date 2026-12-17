@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { Hero } from "../components/Hero";
 import { ThemeToggle } from "../components/ThemeToggle";
-import { api } from "../lib/api";
-import { logout, useSignedIn } from "../lib/app-state";
+import { api, clearToken } from "../lib/api";
 import { dateRange, daysBetween, todayLocal } from "../lib/dates";
 import { readJson, writeJson } from "../lib/storage";
 import type { TripSummary } from "../lib/types";
@@ -16,11 +15,11 @@ function tripStatus(trip: TripSummary, today = todayLocal()): string {
   return today <= trip.endDate ? "Ongoing" : "Past";
 }
 
-export function HomePage() {
-  const signedIn = useSignedIn();
+/** My trips: the list from the API, cached on the device for offline use. */
+export function TripsPage() {
+  const navigate = useNavigate();
   const [trips, setTrips] = useState(() => readJson<TripSummary[]>("tgt:trips"));
   const [status, setStatus] = useState<"loading" | "ok" | "error">("loading");
-  const [signOutError, setSignOutError] = useState("");
 
   const load = useCallback(() => {
     setStatus("loading");
@@ -34,43 +33,30 @@ export function HomePage() {
   }, []);
 
   useEffect(() => {
-    document.title = "The Good Trip";
+    document.title = "My trips • The Good Trip";
     load();
   }, [load]);
 
-  const signOut = () => {
-    setSignOutError("");
-    logout().catch(() => setSignOutError("Couldn't sign out. Check your connection."));
-  };
+  function signOut() {
+    clearToken();
+    navigate("/", { replace: true });
+  }
 
   return (
     <>
       <header>
         <ThemeToggle />
-        <small>PERSONAL TRIP PLANNER</small>
-        <h1>The Good Trip</h1>
-        <p className="tagline">Day plans, checklists and expenses that keep working without signal.</p>
-        {signedIn ? (
-          <button type="button" className="header-link" onClick={signOut}>
-            Sign out
-          </button>
-        ) : (
-          <Link to="/login">Sign in</Link>
-        )}
+        <small>THE GOOD TRIP</small>
+        <h1>My trips</h1>
+        <button type="button" className="header-link" onClick={signOut}>
+          Sign out
+        </button>
       </header>
       <div className="panel">
-        <h2>Your trips</h2>
-        {signOutError && (
-          <p role="status" className="error">
-            {signOutError}
-          </p>
-        )}
         {status === "loading" && !trips && <p role="status">Loading trips…</p>}
         {status === "error" && (
           <div className="home-error" role="status">
-            <p className={trips ? "" : "error"}>
-              {trips ? "You're offline. Showing trips saved on this device." : "Couldn't load your trips."}
-            </p>
+            <p className={trips ? "" : "error"}>{trips ? "You're offline. Showing trips saved on this device." : "Couldn't load your trips."}</p>
             <button type="button" onClick={load}>
               Retry
             </button>

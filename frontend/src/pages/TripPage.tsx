@@ -3,7 +3,6 @@ import { Link, NavLink, useLocation, useParams } from "react-router";
 import { Hero } from "../components/Hero";
 import { ThemeToggle } from "../components/ThemeToggle";
 import { api, ApiError } from "../lib/api";
-import { useSignedIn } from "../lib/app-state";
 import { dateRange, monthYear } from "../lib/dates";
 import { directionsUrl } from "../lib/itinerary";
 import { readJson, writeJson } from "../lib/storage";
@@ -46,7 +45,7 @@ export function TripPage() {
             <button type="button" onClick={load}>
               Retry
             </button>
-            <Link to="/">← All trips</Link>
+            <Link to="/trips">← All trips</Link>
           </div>
         )}
       </div>
@@ -63,17 +62,10 @@ function ago(iso: string): string {
   return `${Math.floor(min / 1440)} days ago`;
 }
 
-function SyncText({ signedIn, dirty, syncedAt, sync }: { signedIn: boolean; dirty: boolean; syncedAt?: string; sync: SyncStatus }) {
-  if (!signedIn) {
-    return (
-      <>
-        Saved on this device · <Link to="/login" state={{ from: location.pathname }}>Sign in to sync</Link>.
-      </>
-    );
-  }
-  if (sync === "failed") return <>Sync failed. Your data is safe on this device.</>;
-  if (dirty) return <>Saved on this device · Sync pending{sync === "offline" || !navigator.onLine ? " (offline)" : ""}.</>;
-  return <>Saved on this device{syncedAt ? ` · Synced ${ago(syncedAt)}` : ""}.</>;
+function syncText(dirty: boolean, sync: SyncStatus, syncedAt?: string): string {
+  if (sync === "failed") return "Sync failed. Your data is safe on this device.";
+  if (dirty) return `Saved on this device · Sync pending${sync === "offline" || !navigator.onLine ? " (offline)" : ""}.`;
+  return `Saved on this device${syncedAt ? ` · Synced ${ago(syncedAt)}` : ""}.`;
 }
 
 const VIEWS = [
@@ -83,8 +75,7 @@ const VIEWS = [
 ] as const;
 
 function TripView({ trip }: { trip: Trip }) {
-  const signedIn = useSignedIn();
-  const { state, dirty, syncedAt, storageOk, sync, update } = useTripState(trip, signedIn);
+  const { state, dirty, syncedAt, storageOk, sync, update, adopt } = useTripState(trip);
   const view = useLocation().pathname.replace(/\/+$/, "").split("/")[3] ?? "";
   const navRef = useRef<HTMLElement>(null);
   // Bumped after a restore or reset so the other views drop half-finished forms.
@@ -113,7 +104,7 @@ function TripView({ trip }: { trip: Trip }) {
       <header>
         <Hero art={trip.heroArt} />
         <ThemeToggle />
-        <Link className="all-trips" to="/">
+        <Link className="all-trips" to="/trips">
           ← All trips
         </Link>
         <small>{dateRange(trip.startDate, state.returnDate).toUpperCase()}</small>
@@ -136,13 +127,13 @@ function TripView({ trip }: { trip: Trip }) {
         <ExpensesView key={resetCount} trip={trip} state={state} update={update} />
       </div>
       <div hidden={view !== "backup"}>
-        <BackupView trip={trip} state={state} update={update} onReset={() => setResetCount((n) => n + 1)} />
+        <BackupView trip={trip} state={state} update={update} adopt={adopt} onReset={() => setResetCount((n) => n + 1)} />
       </div>
       <p id="save" role="status" className={storageOk ? "" : "error"}>
         {storageOk ? (
           <>
-            <SyncText signedIn={signedIn} dirty={dirty} syncedAt={syncedAt} sync={sync} /> The itinerary works offline. Map links
-            may need data. All times are in {trip.timezoneLabel}.
+            {syncText(dirty, sync, syncedAt)} The itinerary works offline. Map links may need data. All times are in{" "}
+            {trip.timezoneLabel}.
           </>
         ) : (
           "Browser storage unavailable. Export a JSON backup before closing this page."
