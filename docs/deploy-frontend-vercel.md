@@ -1,6 +1,6 @@
 # Deploy the frontend on Vercel
 
-Do this after the backend is live at `https://api.example.com` (see `deploy-backend-oracle.md`).
+Do this after the backend is live at `https://api.thegoodtrip.moonman.in` (see `deploy-backend-oracle.md`).
 `frontend/vercel.json` already sets the build (`vite build` → `dist`), the SPA fallback and the cache headers.
 
 ## Steps
@@ -9,7 +9,7 @@ Do this after the backend is live at `https://api.example.com` (see `deploy-back
 3. **Root Directory:** this is a monorepo, so click **Edit** next to Root Directory and pick the `frontend` folder
    (`./frontend`). Vercel then installs, builds and reads `vercel.json` from there. Leave Framework (Vite) and the
    build settings as detected. Later you can change it under **Settings → Build and Deployment → Root Directory**.
-4. **Environment Variables:** add `VITE_API_URL` = `https://api.example.com` (no trailing slash) for Production
+4. **Environment Variables:** add `VITE_API_URL` = `https://api.thegoodtrip.moonman.in` (no trailing slash) for Production
    (and Preview if you use it).
 5. **Deploy**. Note the URL, e.g. `https://your-app.vercel.app`.
 6. On the Oracle VM, put that exact URL in `CORS_ORIGIN` in the deploy directory's `.env`, then restart the backend:

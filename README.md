@@ -153,8 +153,8 @@ itinerary. They can pick up the new plan with **Backup → Reset itinerary to or
 ## Deploy
 
 **Backend on Oracle Cloud, frontend on Vercel, data in MongoDB Atlas.**
-- Backend: [docs/deploy-backend-oracle.md](docs/deploy-backend-oracle.md). Docker container behind host nginx + certbot at `https://api.example.com`.
-- Frontend: [docs/deploy-frontend-vercel.md](docs/deploy-frontend-vercel.md). Root Directory `frontend`, `VITE_API_URL=https://api.example.com`.
+- Backend: [docs/deploy-backend-oracle.md](docs/deploy-backend-oracle.md). Docker container behind host nginx + certbot at `https://api.thegoodtrip.moonman.in`.
+- Frontend: [docs/deploy-frontend-vercel.md](docs/deploy-frontend-vercel.md). Root Directory `frontend`, `VITE_API_URL=https://api.thegoodtrip.moonman.in`.
 - The two connect through `VITE_API_URL` (frontend, set at build time) and `CORS_ORIGIN` (backend, the Vercel URL).
 
 The backend deploys automatically. On a push to `main` that touches `backend/`, GitHub Actions tests it, builds a multi-arch
