@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import { dayMonth, weekday, zonedNow } from "../lib/dates";
 import {
   addSpot,
@@ -54,7 +54,8 @@ function useMinuteClock(): Date {
 const spotId = (id: string) => `spot-${id}`;
 const dayLabel = (date: string) => `${weekday(date)} ${dayMonth(date)}`;
 
-type Drag = { id: string; title: string; x: number; y: number; over: string | null };
+type Box = { left: number; top: number; right: number; bottom: number };
+type Drag = { id: string; title: string; card: Box; over: string | null };
 type GripHandlers = {
   onPointerDown: (e: ReactPointerEvent<HTMLButtonElement>, item: Item) => void;
   onPointerMove: (e: ReactPointerEvent<HTMLButtonElement>) => void;
@@ -64,10 +65,37 @@ type GripHandlers = {
   consumeClick: (id: string) => boolean;
 };
 
-/** The day tab (if any) under a point. Tabs carry data-drop-date. */
-function dayUnder(x: number, y: number): string | null {
-  const el = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-drop-date]");
-  return el?.dataset.dropDate ?? null;
+/** The dragged card floats this far above the pointer, so a finger never hides it. */
+const CARD_GAP = 18;
+
+/** Where the dragged card sits for a pointer position: centred above it and kept on screen. */
+function cardBox(x: number, y: number, card: HTMLElement | null): Box {
+  const w = card?.offsetWidth ?? 200;
+  const h = card?.offsetHeight ?? 52;
+  const left = Math.min(Math.max(x - w / 2, 8), window.innerWidth - w - 8);
+  const bottom = y - CARD_GAP;
+  return { left, top: bottom - h, right: left + w, bottom };
+}
+
+/**
+ * The day to drop on: the tab under the pointer, otherwise the tab the dragged card overlaps most.
+ * Null when that is the spot's own day (or nothing is touched).
+ */
+function dropTarget(x: number, y: number, card: Box, current: string): string | null {
+  let best = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-day-tab]")?.dataset.dayTab ?? null;
+  if (!best) {
+    let most = 0;
+    for (const tab of document.querySelectorAll<HTMLElement>("[data-day-tab]")) {
+      const r = tab.getBoundingClientRect();
+      const w = Math.min(r.right, card.right) - Math.max(r.left, card.left);
+      const h = Math.min(r.bottom, card.bottom) - Math.max(r.top, card.top);
+      if (w > 0 && h > 0 && w * h > most) {
+        most = w * h;
+        best = tab.dataset.dayTab ?? null;
+      }
+    }
+  }
+  return best === current ? null : best;
 }
 
 /**
@@ -75,8 +103,12 @@ function dayUnder(x: number, y: number): string | null {
  * touch-action: none, so on a phone the drag starts straight away instead of scrolling the page.
  * A press that moves less than 6px is a tap (the grip's click opens the options instead).
  */
-function useSpotDrag(onDrop: (id: string, date: string) => void): { drag: Drag | null; grip: GripHandlers } {
+function useSpotDrag(
+  currentDate: string,
+  onDrop: (id: string, date: string) => void,
+): { drag: Drag | null; grip: GripHandlers; cardRef: RefObject<HTMLDivElement | null> } {
   const [drag, setDrag] = useState<Drag | null>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
   const press = useRef<{ id: string; title: string; x: number; y: number } | null>(null);
   const current = useRef<Drag | null>(null);
   // A drag can end with a click on the grip; ignore only that one (same spot, right after the drop).
@@ -113,7 +145,8 @@ function useSpotDrag(onDrop: (id: string, date: string) => void): { drag: Drag |
       const p = press.current;
       if (!p) return;
       if (!current.current && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 6) return;
-      set({ id: p.id, title: p.title, x: e.clientX, y: e.clientY, over: dayUnder(e.clientX, e.clientY) });
+      const card = cardBox(e.clientX, e.clientY, cardRef.current);
+      set({ id: p.id, title: p.title, card, over: dropTarget(e.clientX, e.clientY, card, currentDate) });
     },
     onPointerUp() {
       press.current = null;
@@ -133,7 +166,7 @@ function useSpotDrag(onDrop: (id: string, date: string) => void): { drag: Drag |
       return !!j && j.id === id && performance.now() - j.at < 400;
     },
   };
-  return { drag, grip };
+  return { drag, grip, cardRef };
 }
 
 /** Which inline form is open: day details, a new spot, or the id of the spot being edited. */
@@ -152,7 +185,7 @@ export function ItineraryView({ trip, state, update, active }: Props) {
   const [optionsFor, setOptionsFor] = useState<string | null>(null);
   const [moved, setMoved] = useState<{ record: MoveRecord; title: string } | null>(null);
   const revisits = revisitCount(day, state.returnDate, state.done);
-  const { drag, grip } = useSpotDrag(moveTo);
+  const { drag, grip, cardRef } = useSpotDrag(day.date, moveTo);
   const now = useMinuteClock();
   const next = nextStop(day, state.returnDate, state.done, zonedNow(TRIP_TIME_ZONE, now));
 
@@ -220,7 +253,7 @@ export function ItineraryView({ trip, state, update, active }: Props) {
             key={d.date}
             type="button"
             aria-pressed={d.date === day.date}
-            data-drop-date={d.date === day.date ? undefined : d.date}
+            data-day-tab={d.date}
             className={drag ? (drag.over === d.date ? "drop-target over" : d.date === day.date ? "" : "drop-target") : undefined}
             onClick={() => show(d.date)}
           >
@@ -335,11 +368,7 @@ export function ItineraryView({ trip, state, update, active }: Props) {
         </div>
       </main>
       {drag && (
-        <div
-          className="drag-ghost"
-          aria-hidden="true"
-          style={{ left: Math.min(Math.max(drag.x, 110), window.innerWidth - 110), top: drag.y }}
-        >
+        <div ref={cardRef} className="drag-ghost" aria-hidden="true" style={{ left: drag.card.left, top: drag.card.top }}>
           <b>{drag.title}</b>
           <span>{drag.over ? `Drop on ${dayLabel(drag.over)}` : "Drop on a day above"}</span>
         </div>

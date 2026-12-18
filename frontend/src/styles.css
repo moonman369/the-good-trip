@@ -139,7 +139,7 @@ body.dragging,body.dragging *{cursor:grabbing!important;user-select:none;-webkit
 .segmented button{flex:1 1 auto;min-height:40px;padding:5px 10px;font-size:13px}
 #day-nav .drop-target{outline:2px dashed var(--accent);outline-offset:-4px}
 #day-nav .drop-target.over{background:var(--warm);color:var(--ink);outline:3px solid var(--accent);outline-offset:-3px}
-.drag-ghost{position:fixed;z-index:10;transform:translate(-50%,calc(-100% - 18px));width:max-content;max-width:220px;padding:8px 12px;border-radius:10px;background:var(--pressed);color:var(--onpressed);box-shadow:0 6px 20px #0006;pointer-events:none;font-size:13px}
+.drag-ghost{position:fixed;z-index:10;width:max-content;max-width:220px;padding:8px 12px;border-radius:10px;background:var(--pressed);color:var(--onpressed);box-shadow:0 6px 20px #0006;pointer-events:none;font-size:13px;opacity:.9}
 .drag-ghost b{font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .drag-ghost span{display:block;opacity:.85}
 .toast{position:fixed;z-index:9;left:50%;bottom:16px;transform:translateX(-50%);width:max-content;max-width:min(600px,calc(100vw - 24px));display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 8px 8px 14px;border-radius:12px;background:var(--pressed);color:var(--onpressed);box-shadow:0 6px 20px #0006;font-size:14px}
