@@ -128,6 +128,20 @@ describe("state", () => {
     expect(got.state.notes).toBe("v1");
   });
 
+  it("accepts a spot marked revisit and rejects a malformed one", async () => {
+    const token = await login();
+    // One second newer than whatever an earlier test stored, so the save isn't refused as older.
+    const { state: current } = (await (await call("GET", "/trips/kashi-yatra/state", undefined, token)).json()) as { state: TripState };
+    const stored = current.updatedAt;
+    const newer = (ms: number) => new Date(Date.parse(stored) + ms).toISOString();
+    const state = await stateFor("revisit", newer(1000));
+    state.days[0]!.items[0]!.revisit = true;
+    expect((await call("PUT", "/trips/kashi-yatra/state", { state }, token)).status).toBe(200);
+    const bad = await stateFor("bad", newer(2000));
+    (bad.days[0]!.items[0] as Record<string, unknown>).revisit = "yes";
+    expect((await call("PUT", "/trips/kashi-yatra/state", { state: bad }, token)).status).toBe(400);
+  });
+
   it("restore with a wrong password returns 403 and changes nothing", async () => {
     const token = await login();
     await call("PUT", "/trips/kashi-yatra/state", { state: await stateFor("before", "2026-12-20T10:00:00.000Z") }, token);

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { dateLabel, todayLocal } from "../lib/dates";
-import { EXPENSE_SORTS, sortExpenses, type ExpenseSort } from "../lib/expenses";
+import { categoryColor, EXPENSE_SORTS, sortExpenses, type ExpenseSort } from "../lib/expenses";
 import { money, toPaise, total } from "../lib/money";
 import { goodExpense } from "../lib/state";
 import type { Expense, Trip, TripState } from "../lib/types";
@@ -39,8 +39,13 @@ export function ExpensesView({ trip, state, update }: Props) {
     sort,
   );
   const filtered = current !== "all" || currentCategory !== "all";
-  // The category breakdown follows the date filter only, so it still compares categories.
-  const breakdown = categories.map((c) => [c, total(forDate.filter((e) => e.category === c))] as const).filter(([, sum]) => sum > 0);
+  // The category breakdown follows the date filter only, so it still compares categories. Largest first.
+  const breakdown = categories
+    .map((c) => [c, total(forDate.filter((e) => e.category === c))] as const)
+    .filter(([, sum]) => sum > 0)
+    .sort((a, b) => b[1] - a[1]);
+  const breakdownTotal = total(forDate);
+  const dot = (c: string) => <span className="cat-dot" style={{ background: categoryColor(categories, c) }} aria-hidden="true" />;
 
   function clearFilters() {
     setFilter("all");
@@ -140,11 +145,14 @@ export function ExpensesView({ trip, state, update }: Props) {
           </label>
           <label className="field" htmlFor="expense-category">
             Category
-            <select id="expense-category" value={category} onChange={(e) => setCategory(e.target.value)}>
-              {categories.map((c) => (
-                <option key={c}>{c}</option>
-              ))}
-            </select>
+            <span className="dot-select">
+              {dot(category)}
+              <select id="expense-category" value={category} onChange={(e) => setCategory(e.target.value)}>
+                {categories.map((c) => (
+                  <option key={c}>{c}</option>
+                ))}
+              </select>
+            </span>
           </label>
         </div>
         <label className="field" htmlFor="expense-date">
@@ -186,12 +194,15 @@ export function ExpensesView({ trip, state, update }: Props) {
         </label>
         <label className="field" htmlFor="expense-category-filter">
           Category
-          <select id="expense-category-filter" value={currentCategory} onChange={(e) => setCategoryFilter(e.target.value)}>
-            <option value="all">All categories</option>
-            {usedCategories.map((c) => (
-              <option key={c}>{c}</option>
-            ))}
-          </select>
+          <span className={currentCategory === "all" ? undefined : "dot-select"}>
+            {currentCategory !== "all" && dot(currentCategory)}
+            <select id="expense-category-filter" value={currentCategory} onChange={(e) => setCategoryFilter(e.target.value)}>
+              <option value="all">All categories</option>
+              {usedCategories.map((c) => (
+                <option key={c}>{c}</option>
+              ))}
+            </select>
+          </span>
         </label>
         <label className="field sort" htmlFor="expense-sort">
           Sort by
@@ -229,6 +240,7 @@ export function ExpensesView({ trip, state, update }: Props) {
             <div>
               <b>{e.name}</b>
               <em>
+                {dot(e.category)}
                 {e.category} · {dateLabel(e.date)}
               </em>
             </div>
@@ -248,12 +260,23 @@ export function ExpensesView({ trip, state, update }: Props) {
         <summary>Spending by category</summary>
         <div id="expense-breakdown">
           {breakdown.length ? (
-            breakdown.map(([c, sum]) => (
-              <div key={c}>
-                <span>{c}</span>
-                <span>{money(sum)}</span>
-              </div>
-            ))
+            breakdown.map(([c, sum]) => {
+              const share = (sum / breakdownTotal) * 100;
+              return (
+                <div key={c} className="cat-total">
+                  <span className="cat-name">
+                    {dot(c)}
+                    {c}
+                  </span>
+                  <span className="cat-sum">
+                    {money(sum)} · {share < 1 ? "<1" : Math.round(share)}%
+                  </span>
+                  <span className="cat-bar" aria-hidden="true">
+                    <span style={{ width: `${Math.max(share, 1)}%`, background: categoryColor(categories, c) }} />
+                  </span>
+                </div>
+              );
+            })
           ) : (
             <p>No category totals yet.</p>
           )}

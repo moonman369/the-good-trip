@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dateLabel, dateRange, dayMonth, daysBetween, isValidDate, todayLocal, weekday, zonedNow } from "./dates";
-import { sortExpenses } from "./expenses";
+import { categoryColor, sortExpenses } from "./expenses";
 import { money, toPaise, total } from "./money";
 
 describe("money", () => {
@@ -72,5 +72,15 @@ describe("sortExpenses", () => {
     expect(ids("amount-desc")).toBe("cdab");
     expect(ids("category")).toBe("dbca"); // Daily Use, Food & drink, Stay, Travel
     expect(list.map((x) => x.id).join("")).toBe("abcd"); // the input is not mutated
+  });
+});
+
+describe("categoryColor", () => {
+  const cats = ["Travel", "Stay", "Food & drink", "Puja & offerings", "Shopping", "Daily Use", "Medical", "Other", "Ninth"];
+  it("follows the category's place in the trip list, with grey past eight", () => {
+    expect(categoryColor(cats, "Travel")).toBe("var(--cat-1)");
+    expect(categoryColor(cats, "Other")).toBe("var(--cat-8)");
+    expect(categoryColor(cats, "Ninth")).toBe("var(--cat-extra)");
+    expect(categoryColor(cats, "Unknown")).toBe("var(--cat-extra)");
   });
 });

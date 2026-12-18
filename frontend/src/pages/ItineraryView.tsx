@@ -1,20 +1,27 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type PointerEvent as ReactPointerEvent } from "react";
 import { dayMonth, weekday, zonedNow } from "../lib/dates";
 import {
   addSpot,
   dayNote,
   deleteSpot,
-  doneKey,
   editDay,
   editSpot,
   mapUrl,
   moveSpot,
+  moveToDay,
   nextStop,
   progress,
+  revisitCount,
+  setVisitStatus,
   shownItems,
   toggleSkip,
+  undoMove,
   visibleDays,
+  visitStatus,
+  VISIT_LABELS,
+  type MoveRecord,
   type SpotFields,
+  type VisitStatus,
 } from "../lib/itinerary";
 import { NOTES_MAX } from "../lib/state";
 import type { Day, Item, Trip, TripState } from "../lib/types";
@@ -45,6 +52,89 @@ function useMinuteClock(): Date {
 }
 
 const spotId = (id: string) => `spot-${id}`;
+const dayLabel = (date: string) => `${weekday(date)} ${dayMonth(date)}`;
+
+type Drag = { id: string; title: string; x: number; y: number; over: string | null };
+type GripHandlers = {
+  onPointerDown: (e: ReactPointerEvent<HTMLButtonElement>, item: Item) => void;
+  onPointerMove: (e: ReactPointerEvent<HTMLButtonElement>) => void;
+  onPointerUp: () => void;
+  onPointerCancel: () => void;
+  /** True if this click is the one a drag of this spot just ended with (ignore it). */
+  consumeClick: (id: string) => boolean;
+};
+
+/** The day tab (if any) under a point. Tabs carry data-drop-date. */
+function dayUnder(x: number, y: number): string | null {
+  const el = document.elementFromPoint(x, y)?.closest<HTMLElement>("[data-drop-date]");
+  return el?.dataset.dropDate ?? null;
+}
+
+/**
+ * Drag a spot by its grip onto a day tab. Pointer events cover mouse, touch and pen alike; the grip has
+ * touch-action: none, so on a phone the drag starts straight away instead of scrolling the page.
+ * A press that moves less than 6px is a tap (the grip's click opens the options instead).
+ */
+function useSpotDrag(onDrop: (id: string, date: string) => void): { drag: Drag | null; grip: GripHandlers } {
+  const [drag, setDrag] = useState<Drag | null>(null);
+  const press = useRef<{ id: string; title: string; x: number; y: number } | null>(null);
+  const current = useRef<Drag | null>(null);
+  // A drag can end with a click on the grip; ignore only that one (same spot, right after the drop).
+  const justDropped = useRef<{ id: string; at: number } | null>(null);
+
+  const set = (d: Drag | null) => {
+    current.current = d;
+    setDrag(d);
+  };
+
+  const active = !!drag;
+  useEffect(() => {
+    if (!active) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      press.current = null;
+      set(null);
+    };
+    window.addEventListener("keydown", onKey);
+    document.body.classList.add("dragging");
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.body.classList.remove("dragging");
+    };
+  }, [active]);
+
+  const grip: GripHandlers = {
+    onPointerDown(e, item) {
+      if (e.button !== 0) return;
+      press.current = { id: item.id, title: item.title, x: e.clientX, y: e.clientY };
+      e.currentTarget.setPointerCapture?.(e.pointerId);
+    },
+    onPointerMove(e) {
+      const p = press.current;
+      if (!p) return;
+      if (!current.current && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 6) return;
+      set({ id: p.id, title: p.title, x: e.clientX, y: e.clientY, over: dayUnder(e.clientX, e.clientY) });
+    },
+    onPointerUp() {
+      press.current = null;
+      const d = current.current;
+      if (!d) return;
+      justDropped.current = { id: d.id, at: performance.now() };
+      set(null);
+      if (d.over) onDrop(d.id, d.over);
+    },
+    onPointerCancel() {
+      press.current = null;
+      set(null);
+    },
+    consumeClick(id) {
+      const j = justDropped.current;
+      justDropped.current = null;
+      return !!j && j.id === id && performance.now() - j.at < 400;
+    },
+  };
+  return { drag, grip };
+}
 
 /** Which inline form is open: day details, a new spot, or the id of the spot being edited. */
 type OpenForm = null | "day" | "new" | { id: string };
@@ -59,8 +149,33 @@ export function ItineraryView({ trip, state, update, active }: Props) {
   const note = dayNote(day, state.returnDate);
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState<OpenForm>(null);
+  const [optionsFor, setOptionsFor] = useState<string | null>(null);
+  const [moved, setMoved] = useState<{ record: MoveRecord; title: string } | null>(null);
+  const revisits = revisitCount(day, state.returnDate, state.done);
+  const { drag, grip } = useSpotDrag(moveTo);
   const now = useMinuteClock();
   const next = nextStop(day, state.returnDate, state.done, zonedNow(TRIP_TIME_ZONE, now));
+
+  function moveTo(id: string, to: string) {
+    const result = moveToDay(state, day.date, id, to);
+    if (!result) return;
+    update((s) => moveToDay(s, day.date, id, to)?.state ?? s);
+    setOptionsFor(null);
+    setMoved({ record: result.record, title: result.record.item.title });
+  }
+
+  function undo() {
+    const record = moved!.record;
+    update((s) => undoMove(s, record));
+    setMoved(null);
+  }
+
+  // The "Moved … Undo" message stays for 8 seconds.
+  useEffect(() => {
+    if (!moved) return;
+    const timer = window.setTimeout(() => setMoved(null), 8000);
+    return () => window.clearTimeout(timer);
+  }, [moved]);
 
   function scrollToNext() {
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -71,6 +186,7 @@ export function ItineraryView({ trip, state, update, active }: Props) {
     if (date !== state.selectedDate) update((s) => ({ ...s, selectedDate: date }));
     setEditing(false);
     setForm(null);
+    setOptionsFor(null);
     if (active) window.scrollTo(0, 0);
   }
 
@@ -100,7 +216,14 @@ export function ItineraryView({ trip, state, update, active }: Props) {
       )}
       <nav id="day-nav" aria-label="Itinerary days">
         {days.map((d) => (
-          <button key={d.date} type="button" aria-pressed={d.date === day.date} onClick={() => show(d.date)}>
+          <button
+            key={d.date}
+            type="button"
+            aria-pressed={d.date === day.date}
+            data-drop-date={d.date === day.date ? undefined : d.date}
+            className={drag ? (drag.over === d.date ? "drop-target over" : d.date === day.date ? "" : "drop-target") : undefined}
+            onClick={() => show(d.date)}
+          >
             <span>{weekday(d.date)}</span>
             {dayMonth(d.date)}
           </button>
@@ -133,6 +256,7 @@ export function ItineraryView({ trip, state, update, active }: Props) {
           <progress max={Math.max(count.total, 1)} value={count.done} />
           <span aria-live="polite">
             {count.done} of {count.total} done
+            {revisits > 0 && ` · ${revisits} to revisit`}
           </span>
         </div>
         {next && (
@@ -161,8 +285,15 @@ export function ItineraryView({ trip, state, update, active }: Props) {
               item={item}
               day={day}
               trip={trip}
-              checked={!!state.done[doneKey(day.date, item.id)]}
+              status={visitStatus(state.done, day.date, item)}
               isNext={item.id === next?.id}
+              days={days}
+              optionsOpen={optionsFor === item.id}
+              dragging={drag?.id === item.id}
+              grip={grip}
+              onOptions={() => setOptionsFor(optionsFor === item.id ? null : item.id)}
+              onStatus={(status) => update((s) => setVisitStatus(s, day.date, item.id, status))}
+              onMove={(to) => moveTo(item.id, to)}
               editing={editing}
               first={i === 0}
               last={i === items.length - 1}
@@ -203,6 +334,35 @@ export function ItineraryView({ trip, state, update, active }: Props) {
           </button>
         </div>
       </main>
+      {drag && (
+        <div
+          className="drag-ghost"
+          aria-hidden="true"
+          style={{ left: Math.min(Math.max(drag.x, 110), window.innerWidth - 110), top: drag.y }}
+        >
+          <b>{drag.title}</b>
+          <span>{drag.over ? `Drop on ${dayLabel(drag.over)}` : "Drop on a day above"}</span>
+        </div>
+      )}
+      {moved && (
+        <div className="toast" role="status">
+          <span>
+            Moved “{moved.title}” to {dayLabel(moved.record.to)}.
+          </span>
+          <button type="button" onClick={undo}>
+            Undo
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              show(moved.record.to);
+              setMoved(null);
+            }}
+          >
+            View
+          </button>
+        </div>
+      )}
       <footer>
         <button id="next" type="button" onClick={() => show(isLast ? days[0]!.date : days[index + 1]!.date)}>
           {isLast ? `Back to ${dayMonth(days[0]!.date)} ↑` : `Next day · ${dayMonth(days[index + 1]!.date)} →`}
@@ -229,8 +389,15 @@ type RowProps = {
   item: Item;
   day: Day;
   trip: Trip;
-  checked: boolean;
+  status: VisitStatus;
   isNext: boolean;
+  days: Day[];
+  optionsOpen: boolean;
+  dragging: boolean;
+  grip: GripHandlers;
+  onOptions: () => void;
+  onStatus: (status: VisitStatus) => void;
+  onMove: (date: string) => void;
   editing: boolean;
   first: boolean;
   last: boolean;
@@ -238,16 +405,18 @@ type RowProps = {
   onEdit: () => void;
 };
 
-function SpotRow({ item, day, trip, checked, isNext, editing, first, last, update, onEdit }: RowProps) {
-  const key = doneKey(day.date, item.id);
+function SpotRow(props: RowProps) {
+  const { item, day, trip, status, isNext, days, optionsOpen, dragging, grip, onOptions, onStatus, onMove, editing, first, last, update, onEdit } = props;
+  const classes = ["row", item.skipped && "skipped", isNext && "next", status === "revisit" && "revisit", dragging && "dragged"];
+  const otherDays = days.filter((d) => d.date !== day.date);
   return (
-    <div id={spotId(item.id)} className={["row", item.skipped && "skipped", isNext && "next"].filter(Boolean).join(" ")}>
+    <div id={spotId(item.id)} className={classes.filter(Boolean).join(" ")}>
       <label className="it-label">
         <input
           type="checkbox"
-          checked={checked}
+          checked={status === "visited"}
           disabled={item.skipped}
-          onChange={(e) => update((s) => ({ ...s, done: { ...s.done, [key]: e.target.checked } }))}
+          onChange={(e) => onStatus(e.target.checked ? "visited" : "unvisited")}
         />
         <div>
           {(item.time || isNext) && (
@@ -259,12 +428,55 @@ function SpotRow({ item, day, trip, checked, isNext, editing, first, last, updat
           <b>{item.title}</b>
           {item.description && <em>{item.description}</em>}
           {item.skipped && <em className="skip-tag">Skipped</em>}
+          {status === "revisit" && !item.skipped && <em className="revisit-tag">↻ Revisit</em>}
         </div>
       </label>
       {item.mapQuery && (
         <a target="_blank" rel="noopener" aria-label={`Map for ${item.mapQuery}`} href={mapUrl(item.mapQuery, trip.mapSuffix)}>
           Map ↗
         </a>
+      )}
+      <button
+        type="button"
+        className="grip"
+        aria-label={`Mark or move ${item.title}`}
+        aria-expanded={optionsOpen}
+        title="Drag onto another day, or tap for options"
+        onPointerDown={(e) => grip.onPointerDown(e, item)}
+        onPointerMove={grip.onPointerMove}
+        onPointerUp={grip.onPointerUp}
+        onPointerCancel={grip.onPointerCancel}
+        onClick={() => !grip.consumeClick(item.id) && onOptions()}
+      >
+        ⠿
+      </button>
+      {optionsOpen && (
+        <div className="spot-options" role="group" aria-label={`Options for ${item.title}`}>
+          {!item.skipped && (
+            <div className="option-line">
+              <span>Mark as</span>
+              <div className="segmented">
+                {(["unvisited", "visited", "revisit"] as const).map((s) => (
+                  <button key={s} type="button" aria-pressed={status === s} onClick={() => onStatus(s)}>
+                    {VISIT_LABELS[s]}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+          {otherDays.length > 0 && (
+            <div className="option-line">
+              <span>Move to</span>
+              <div className="segmented">
+                {otherDays.map((d) => (
+                  <button key={d.date} type="button" onClick={() => onMove(d.date)}>
+                    {dayLabel(d.date)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       )}
       {editing && (
         <div className="spot-tools">

@@ -14,6 +14,8 @@ export const itemSchema = z.strictObject({
   mapQuery: text(300).optional(),
   showWhen: z.enum(["always", "returnDay", "notReturnDay"]).optional(),
   skipped: z.boolean().optional(),
+  /** Marked "revisit" (visited is the separate done map). */
+  revisit: z.boolean().optional(),
 });
 
 export const daySchema = z.strictObject({

@@ -49,10 +49,12 @@ function cleanItem(raw: unknown): Item | null {
   if (raw.mapQuery !== undefined && !isStr(raw.mapQuery, 1, 300)) return null;
   if (raw.showWhen !== undefined && !["always", "returnDay", "notReturnDay"].includes(raw.showWhen as string)) return null;
   if (raw.skipped !== undefined && typeof raw.skipped !== "boolean") return null;
+  if (raw.revisit !== undefined && typeof raw.revisit !== "boolean") return null;
   const item: Item = { id: raw.id, time: raw.time, title: raw.title, description: raw.description };
   if (raw.mapQuery !== undefined) item.mapQuery = raw.mapQuery;
   if (raw.showWhen !== undefined) item.showWhen = raw.showWhen as Item["showWhen"];
   if (raw.skipped) item.skipped = true;
+  if (raw.revisit) item.revisit = true;
   return item;
 }
 

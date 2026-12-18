@@ -26,3 +26,15 @@ export function sortExpenses(list: Expense[], sort: ExpenseSort): Expense[] {
       return newestFirst;
   }
 }
+
+/** Categorical slots in the stylesheet (--cat-1 … --cat-8, light and dark steps). */
+export const CATEGORY_SLOTS = 8;
+
+/**
+ * A category's colour follows its place in the trip's category list, so it never changes with filters.
+ * Categories past the last slot share a neutral grey instead of a made-up hue.
+ */
+export function categoryColor(categories: string[], category: string): string {
+  const i = categories.indexOf(category);
+  return i >= 0 && i < CATEGORY_SLOTS ? `var(--cat-${i + 1})` : "var(--cat-extra)";
+}

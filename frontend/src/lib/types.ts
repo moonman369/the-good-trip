@@ -6,6 +6,8 @@ export type Item = {
   mapQuery?: string;
   showWhen?: "always" | "returnDay" | "notReturnDay";
   skipped?: boolean;
+  /** Marked "revisit". Visited is the done map; a spot is never both. */
+  revisit?: boolean;
 };
 
 export type DayNote = { default?: string; whenReturnDay?: string; whenNotReturnDay?: string };

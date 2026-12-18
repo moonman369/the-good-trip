@@ -11,15 +11,20 @@ import {
   editDay,
   editSpot,
   moveSpot,
+  moveToDay,
   nextStop,
   progress,
   resetItinerary,
+  revisitCount,
+  setVisitStatus,
   shownItems,
   startMinutes,
   toggleSkip,
+  undoMove,
   visibleDays,
+  visitStatus,
 } from "./itinerary";
-import { defaultState } from "./state";
+import { defaultState, normalizeState } from "./state";
 import type { Trip, TripState } from "./types";
 
 const trip = seed as unknown as Trip;
@@ -206,5 +211,73 @@ describe("next up", () => {
   it("is nothing on any day that isn't today", () => {
     expect(nextStop(day, "2026-12-21", {}, at(h(8), "2026-12-20"))).toBeNull();
     expect(nextStop(day, "2026-12-21", {}, at(h(8), "2026-12-18"))).toBeNull();
+  });
+});
+
+describe("visit status", () => {
+  const item = (st: TripState, date: string, id: string) => st.days.find((d) => d.date === date)!.items.find((i) => i.id === id)!;
+
+  it("cycles between unvisited, visited and revisit, never both", () => {
+    let st = defaultState(trip);
+    const d = "2026-12-19";
+    expect(visitStatus(st.done, d, item(st, d, "lunch-rest"))).toBe("unvisited");
+    st = setVisitStatus(st, d, "lunch-rest", "revisit");
+    expect(visitStatus(st.done, d, item(st, d, "lunch-rest"))).toBe("revisit");
+    expect(st.done[doneKey(d, "lunch-rest")]).toBeUndefined();
+    st = setVisitStatus(st, d, "lunch-rest", "visited");
+    expect(visitStatus(st.done, d, item(st, d, "lunch-rest"))).toBe("visited");
+    expect(item(st, d, "lunch-rest").revisit).toBeUndefined();
+    st = setVisitStatus(st, d, "lunch-rest", "unvisited");
+    expect(visitStatus(st.done, d, item(st, d, "lunch-rest"))).toBe("unvisited");
+    expect(st.done).toEqual({});
+  });
+
+  it("revisit is counted apart from done and survives a save/load round trip", () => {
+    const st = setVisitStatus(defaultState(trip), "2026-12-19", "lunch-rest", "revisit");
+    const day = st.days[0]!;
+    expect(revisitCount(day, st.returnDate, st.done)).toBe(1);
+    expect(progress(day, st.returnDate, st.done).done).toBe(0);
+    const loaded = normalizeState(JSON.parse(JSON.stringify(st)), trip, true);
+    expect(loaded.days[0]!.items.find((i) => i.id === "lunch-rest")!.revisit).toBe(true);
+  });
+});
+
+describe("moving a spot to another day", () => {
+  const ids = (st: TripState, date: string) => st.days.find((d) => d.date === date)!.items.map((i) => i.id);
+
+  it("places it by start time, carries its visited mark and leaves the old day", () => {
+    let st = { ...defaultState(trip), done: { [doneKey("2026-12-19", "lunch-rest")]: true } };
+    const r = moveToDay(st, "2026-12-19", "lunch-rest", "2026-12-20")!; // 1:30 PM
+    st = r.state;
+    expect(ids(st, "2026-12-19")).not.toContain("lunch-rest");
+    const to = ids(st, "2026-12-20");
+    expect(to.indexOf("lunch-rest")).toBe(to.indexOf("lunch-downtime") + 1); // after 12:30 PM, before 4:30 PM
+    expect(to.indexOf("lunch-rest")).toBe(to.indexOf("dashashwamedh-ghat") - 1);
+    expect(st.done).toEqual({ [doneKey("2026-12-20", "lunch-rest")]: true });
+  });
+
+  it("goes at the end when it has no clock time, and drops a return-day-only condition", () => {
+    const r = moveToDay(defaultState(trip), "2026-12-21", "collect-bags-at-assi", "2026-12-20")!;
+    const day = r.state.days.find((d) => d.date === "2026-12-20")!;
+    expect(day.items.at(-1)!.id).toBe("collect-bags-at-assi");
+    expect(day.items.at(-1)!.showWhen).toBeUndefined();
+    expect(shownItems(day, r.state.returnDate).map((i) => i.id)).toContain("collect-bags-at-assi");
+  });
+
+  it("gets a fresh id when the new day already has one, and undo restores everything", () => {
+    const before = { ...defaultState(trip), done: { [doneKey("2026-12-19", "kaal-bhairav-mandir")]: true } };
+    const r = moveToDay(before, "2026-12-19", "kaal-bhairav-mandir", "2026-12-22")!;
+    expect(r.record.movedId).toBe("kaal-bhairav-mandir-2");
+    expect(ids(r.state, "2026-12-22").filter((id) => id.startsWith("kaal-bhairav-mandir"))).toHaveLength(2);
+    expect(r.state.done).toEqual({ [doneKey("2026-12-22", "kaal-bhairav-mandir-2")]: true });
+    expect(normalizeState(JSON.parse(JSON.stringify(r.state)), trip, true).days).toEqual(r.state.days); // still valid (unique ids)
+    expect(undoMove(r.state, r.record)).toEqual(before);
+  });
+
+  it("refuses moves to the same or a missing day", () => {
+    const st = defaultState(trip);
+    expect(moveToDay(st, "2026-12-19", "lunch-rest", "2026-12-19")).toBeNull();
+    expect(moveToDay(st, "2026-12-19", "lunch-rest", "2027-01-01")).toBeNull();
+    expect(moveToDay(st, "2026-12-19", "nope", "2026-12-20")).toBeNull();
   });
 });
